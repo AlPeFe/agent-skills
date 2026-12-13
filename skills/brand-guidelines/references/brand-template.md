@@ -1,6 +1,6 @@
 # Guía de marca: <NOMBRE>
 
-> Rellenar solo lo que realmente condiciona decisiones de diseño o texto. Borrar las secciones que no apliquen.
+> Plantilla base para definir una marca específica. Para productos del ecosistema `alpefe` / `polaper`, usar directamente la guía canónica en [AlPeFe/brand](https://github.com/AlPeFe/brand).
 
 ## Identidad en una frase
 - **Qué es:** `<producto / marca>`
@@ -9,20 +9,18 @@
 - **Evitar siempre:** `estética corporativa genérica, gradientes neón, copy comercial vacío`
 
 ## Visual y tokens
-La fuente de verdad numérica está en `references/tokens.json`.
-- **Modo por defecto:** claro piedra mate (`#D9DAD3`) y oscuro carbón anodizado (`#161715`); nunca blanco `#FFF` ni negro `#000` puros como fondo.
+La fuente de verdad numérica está en `references/tokens.json` (base oficial `alpefe` / `polaper` en [AlPeFe/brand/tokens/tokens.json](https://github.com/AlPeFe/brand/blob/main/tokens/tokens.json)).
+- **Modos base:** claro piedra mate (`#D9DAD3`) y oscuro carbón anodizado (`#161715`); nunca blanco `#FFF` ni negro `#000` puros como fondo.
 - **Estilo de componentes:** controles táctiles inspirados en Nintendo DS / 3DS (borde fino, sombra inferior rígida de `2-3px`, hundimiento de `1px` al pulsar, anillo azul de foco y LED verde de estado) sobre rejilla arquitectónica fina.
 - **Uso del color acento:** solo en foco activo, estado y micro-pills de tecnología/dominio (máximo 1 acción primaria por vista).
 - **Densidad:** compacta / media.
 
 ## Tipografía base: Ark Pixel 12px + OpenMono (100% local)
-Sistema híbrido sin Google Fonts ni CDNs externos, servido en `.woff2` desde `assets/fonts/`, `public/fonts/` o `wwwroot/fonts/`:
+Sistema híbrido sin Google Fonts ni CDNs externos, servido en `.woff2` desde `assets/fonts/`, `public/fonts/` o `wwwroot/fonts/`. Los archivos `.woff2` oficiales están centralizados en [AlPeFe/brand/assets/fonts](https://github.com/AlPeFe/brand/tree/main/assets/fonts):
 
 1. **Display, navegación, títulos de tarjeta y botones (`font.display`):** **Ark Pixel 12px Proportional** ([TakWolf/ark-pixel-font](https://github.com/TakWolf/ark-pixel-font), SIL OFL 1.1).
-   - El `.woff2` original pesa ~790 KB por incluir todo CJK. Usar siempre el **subset optimizado de ~12 KB** (Latin, acentos, flechas, símbolos geométricos y Hiragana/Katakana) incluido en este skill:
-     - Archivo en el skill: [../assets/fonts/ark-pixel-12px-latin.woff2](../assets/fonts/ark-pixel-12px-latin.woff2)
-     - Raw GitHub: `https://raw.githubusercontent.com/AlPeFe/agent-skills/main/skills/brand-guidelines/assets/fonts/ark-pixel-12px-latin.woff2`
-     - Mirror web: `https://alpefe.me/assets/fonts/ark-pixel-12px-latin.woff2`
+   - Usar siempre el **subset optimizado de ~12 KB** (Latin, acentos, flechas, símbolos geométricos y Hiragana/Katakana) en lugar del archivo completo de ~790 KB:
+     - Raw GitHub: `https://raw.githubusercontent.com/AlPeFe/brand/main/assets/fonts/ark-pixel-12px-latin.woff2`
    - Si hace falta regenerar el subset con más rangos Unicode:
      ```bash
      python3 -m fontTools.subset ark-pixel-12px-proportional-latin.ttf.woff2 \
@@ -30,13 +28,13 @@ Sistema híbrido sin Google Fonts ni CDNs externos, servido en `.woff2` desde `a
        --flavor=woff2 \
        --output-file=ark-pixel-12px-latin.woff2
      ```
-2. **Cuerpo técnico, descripciones, código, kickers e índices (`font.primary` / `font.mono`):** **OpenMono** ([openmono.com](https://openmono.com/), SIL OFL 1.1, 9 pesos, 5 anchos).
-   - `Regular` / `Medium` (`100%`) para lectura técnica, metadatos y código.
+2. **Cuerpo técnico, descripciones, código, kickers e índices (`font.primary` / `font.mono`):** **OpenMono** ([openmono.com](https://openmono.com/), SIL OFL 1.1).
+   - `Regular` / `Medium` / `Bold` (`100%`) para lectura técnica, metadatos y código.
    - `CondensedBold` (`75%`) para kickers y micro-pills.
    - `ExtraCondensedBold` (`62.5%`) para numeración (`01-06`), slots y selectores de frame.
    - **Ligaduras:** desactivar en textos de UI (`font-variant-ligatures: none;`) y mantener activas en bloques de código (`code, pre`).
 
-Snippet `@font-face` base:
+Snippet `@font-face` base (ver completo en `AlPeFe/brand/tokens/tokens.css`):
 
 ```css
 @font-face {

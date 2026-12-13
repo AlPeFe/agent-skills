@@ -7,7 +7,7 @@ Skills portables (estándar `SKILL.md`) y harness determinista en español para 
 | Skill | Qué hace |
 |---|---|
 | [polaper-mode](skills/polaper-mode/SKILL.md) | **Modo de trabajo** (`/polaper-mode <objetivo>`). Divide en tareas, clasifica por tamaño y tipo, delega lo paralelo, verifica con evidencia real y sigue hasta terminar. |
-| [brand-guidelines](skills/brand-guidelines/SKILL.md) | Plantilla y flujo de **branding bajo demanda** (`brand.md` + `tokens.json`) con validador determinista de colores (`check_brand.py`). |
+| [brand-guidelines](skills/brand-guidelines/SKILL.md) | Flujo ligero de **branding bajo demanda** (`brand.md` + `tokens.json`) con validador determinista (`check_brand.py`). Para la marca `alpefe` / `polaper`, la guía, los tokens y las fuentes viven en [AlPeFe/brand](https://github.com/AlPeFe/brand). |
 | [ask-when-unclear](skills/ask-when-unclear/SKILL.md) | Detecta dudas de alcance, enfoque o criterios antes de tocar código y pregunta solo lo que no se puede deducir. |
 | [decision-records](skills/decision-records/SKILL.md) | Registra decisiones técnicas o de diseño como ADR en `docs/adr/<tipología>/` con índice global. |
 | [concise-output](skills/concise-output/SKILL.md) | Respuestas al grano: resultado primero, formato más claro (tabla, gráfico, lista o texto breve) y sin relleno. |
@@ -74,6 +74,7 @@ npx skills add AlPeFe/agent-skills -g
 | Skills automáticas (`ask-when-unclear`, `visual-change-variants`, `decision-records`, `concise-output`) | Se activan solas según la petición o desde `polaper-mode`. |
 
 ### 2. Crear branding para un proyecto nuevo
+Para productos de `alpefe` / `polaper`, usa directamente [AlPeFe/brand](https://github.com/AlPeFe/brand) (guía, `tokens.json`, `tokens.css` y fuentes `.woff2`). Si necesitas una marca separada para otro proyecto:
 ```bash
 cp -r ~/dev/agent-skills/skills/brand-guidelines ~/dev/agent-skills/skills/brand-miapp
 ```

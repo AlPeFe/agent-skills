@@ -174,7 +174,7 @@ def validate_runtime_scripts(errors: list[str]) -> None:
         # 4. check_brand: detecta hex fuera de tokens, acepta hex válido
         tokens = ROOT / "skills" / "brand-guidelines" / "references" / "tokens.template.json"
         css_ok = tdir / "ok.css"
-        css_ok.write_text(".btn { color: #FFFFFF; background: #3B82F6; }\n", encoding="utf-8")
+        css_ok.write_text(".btn { color: #1E1F1C; background: #2B7DE9; }\n", encoding="utf-8")
         p_ok = subprocess.run([sys.executable, str(brand), "--tokens", str(tokens), str(css_ok)], capture_output=True, text=True, check=False)
         if p_ok.returncode != 0:
             fail(f"check_brand falló en CSS válido: {p_ok.stdout}{p_ok.stderr}", errors)

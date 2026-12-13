@@ -1,43 +1,55 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "brand": "nombre-de-marca",
+  "baseBrandRepo": "https://github.com/AlPeFe/brand",
   "colors": {
-    "bg": {
-      "canvas": "#0B0D10",
-      "surface": "#141820",
-      "elevated": "#1C222D"
+    "light": {
+      "bg": "#D9DAD3",
+      "bandBg": "#D3D4CD",
+      "surface": "#F4F4EF",
+      "tileBg": "#F6F6F2",
+      "keyShadow": "#B5B7AE",
+      "ink": "#1E1F1C",
+      "inkSoft": "#43453F",
+      "muted": "#676962",
+      "accent": "#2B7DE9",
+      "led": "#2AA36B",
+      "danger": "#F25F3A"
     },
-    "text": {
-      "primary": "#F3F5F8",
-      "secondary": "#A6B0C2",
-      "muted": "#6E7A8F"
+    "dark": {
+      "bg": "#161715",
+      "bandBg": "#111210",
+      "surface": "#20221E",
+      "tileBg": "#1D1F1C",
+      "keyShadow": "#0A0B09",
+      "ink": "#E8E9E3",
+      "inkSoft": "#B6B8B0",
+      "muted": "#82857C",
+      "accent": "#5AA2FF",
+      "led": "#49D18E",
+      "danger": "#F25F3A"
     },
-    "border": {
-      "subtle": "#242C3A",
-      "strong": "#374357"
-    },
-    "accent": {
-      "primary": "#3B82F6",
-      "primaryHover": "#2563EB",
-      "onPrimary": "#FFFFFF"
-    },
-    "semantic": {
-      "success": "#22C55E",
-      "warning": "#F59E0B",
-      "danger": "#EF4444"
+    "pills": {
+      "amber": { "bg": "#F4D35E", "ink": "#1C190C" },
+      "coral": { "bg": "#F58A6C", "ink": "#1C0F0C" },
+      "lime": { "bg": "#A3E67A", "ink": "#111F0A" },
+      "sky": { "bg": "#8CC8FF", "ink": "#0B1929" },
+      "teal": { "bg": "#7EE0C6", "ink": "#0A1F1A" },
+      "violet": { "bg": "#C6B5FF", "ink": "#171029" },
+      "inkLight": { "bg": "#262823", "ink": "#F4F5F0" },
+      "inkDark": { "bg": "#E8E9E3", "ink": "#141513" }
     }
   },
   "typography": {
-    "primary": "\"OpenMono\", ui-monospace, monospace",
     "display": "\"ArkPixel\", \"OpenMono\", ui-monospace, monospace",
-    "mono": "\"OpenMono\", ui-monospace, monospace",
-    "fallbackBody": "system-ui, -apple-system, sans-serif",
+    "primary": "\"OpenMono\", ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+    "mono": "\"OpenMono\", ui-monospace, \"SFMono-Regular\", Menlo, monospace",
+    "fallbackSans": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
     "source": {
       "display": {
         "name": "Ark Pixel 12px Proportional (Latin + Kana subset)",
         "upstream": "https://github.com/TakWolf/ark-pixel-font",
-        "asset": "skills/brand-guidelines/assets/fonts/ark-pixel-12px-latin.woff2",
-        "rawUrl": "https://raw.githubusercontent.com/AlPeFe/agent-skills/main/skills/brand-guidelines/assets/fonts/ark-pixel-12px-latin.woff2",
+        "rawUrl": "https://raw.githubusercontent.com/AlPeFe/brand/main/assets/fonts/ark-pixel-12px-latin.woff2",
         "sizeApprox": "12KB",
         "license": "SIL OFL 1.1",
         "delivery": "self-hosted woff2 subset (no Google Fonts CDN)"
@@ -45,6 +57,7 @@
       "mono": {
         "name": "OpenMono",
         "url": "https://openmono.com/",
+        "rawBaseUrl": "https://raw.githubusercontent.com/AlPeFe/brand/main/assets/fonts/",
         "license": "SIL OFL 1.1",
         "delivery": "self-hosted woff2 (no Google Fonts CDN)",
         "weights": [400, 500, 700],
@@ -55,14 +68,12 @@
     }
   },
   "radius": {
-    "sm": "4px",
-    "md": "8px",
-    "lg": "12px",
+    "xs": "4px",
+    "sm": "6px",
+    "md": "9px",
+    "lg": "13px",
+    "frame": "16px",
+    "dock": "22px",
     "full": "9999px"
-  },
-  "spacing": {
-    "base": "4px",
-    "cardPadding": "16px",
-    "sectionGap": "24px"
   }
 }
