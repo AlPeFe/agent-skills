@@ -25,7 +25,10 @@ No mezclar reglas de marca en el prompt global ni en `AGENTS.md`: mantenerlas en
 Antes de tocar UI o copy:
 1. Leer `references/tokens.json` y `references/brand.md` de la marca activa.
 2. Reutilizar variables CSS, clases o tokens ya definidos en el proyecto. No inventar colores hex, fuentes ni radios nuevos.
-3. **Tipografía por defecto de producto:** **OpenMono** (`https://openmono.com/`, SIL OFL 1.1), servida como `.woff2` autoalojada con `@font-face` (`font-display: swap`, nunca inventar URL de Google Fonts). Ver snippet en [references/brand-template.md](references/brand-template.md).
+3. **Tipografía por defecto de producto (híbrida, 100% autoalojada):**
+   - **Display / UI / navegación / controles:** **Ark Pixel 12px** (`TakWolf/ark-pixel-font`, SIL OFL 1.1), servida usando el subset optimizado de **12 KB** incluido en [assets/fonts/ark-pixel-12px-latin.woff2](assets/fonts/ark-pixel-12px-latin.woff2) (en lugar del `.woff2` completo de ~790 KB).
+   - **Cuerpo técnico / metadatos / código / índices:** **OpenMono** (`https://openmono.com/`, SIL OFL 1.1), servida como `.woff2` autoalojada (`Regular`, `Medium`, `Bold`, `CondensedBold`, `ExtraCondensedBold`).
+   - Siempre con `@font-face` y `font-display: swap` (nunca inventar URL de Google Fonts). Ver snippets y comando de subsetting en [references/brand-template.md](references/brand-template.md).
 4. Si el cambio visual es ambiguo, activar `visual-change-variants` usando exclusivamente los tokens de la marca.
 5. Si se redacta texto visible (landings, empty states, emails, docs), aplicar el tono definido en `brand.md` y pasar `unslop`.
 
