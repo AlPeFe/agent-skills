@@ -67,5 +67,11 @@ Quitar patrones es solo la mitad. Un texto aséptico y sin voz también se nota.
 ## Relación con otras skills
 `concise-output` decide la estructura y longitud de las respuestas. Esta skill se encarga de que la prosa que quede suene humana. Se pueden aplicar juntas.
 
+## Comprobación determinista
+Para revisar archivos Markdown antes de cerrar o commitear, ejecutar:
+`python3 scripts/check_slop.py <archivo.md>`
+
+Detecta vocabulario típico de IA (ES/EN), rayas largas, frases de chatbot y líneas de atribución a IA.
+
 ---
 Adaptación al español de [unslop](https://github.com/poteto/noodle/tree/main/.agents/skills/unslop) de Lauren Tan (poteto), licencia MIT. Ver `LICENSE` en esta carpeta.

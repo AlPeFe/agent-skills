@@ -18,7 +18,7 @@ description: Usar cuando se pidan cambios visuales en una web o UI y la petició
    - Cada variante etiquetada (A, B, C…) con una línea que explique qué cambia y por qué.
    - Las variantes lado a lado o en grid; si el componente es interactivo (hover, focus, estados), que funcione en el preview.
    - Opcional: toggle claro/oscuro y ancho móvil/escritorio si es relevante.
-5. **Publicarlo como artefacto** (o abrirlo en el navegador) para que el usuario lo vea.
+5. **Mostrar el preview** con la herramienta de preview HTML del entorno (por ejemplo `html_preview` + `html_render` en T3 Code), como artefacto o abriéndolo en el navegador local.
 6. **Pedir elección** ("¿A, B, C o una mezcla?") y **no tocar el código real** hasta que el usuario elija.
 7. Tras la elección, aplicar el cambio al código del proyecto y, si es una decisión de diseño relevante, registrarla según la skill `decision-records`.
 

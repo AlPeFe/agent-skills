@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "brand": "nombre-de-marca",
+  "colors": {
+    "bg": {
+      "canvas": "#0B0D10",
+      "surface": "#141820",
+      "elevated": "#1C222D"
+    },
+    "text": {
+      "primary": "#F3F5F8",
+      "secondary": "#A6B0C2",
+      "muted": "#6E7A8F"
+    },
+    "border": {
+      "subtle": "#242C3A",
+      "strong": "#374357"
+    },
+    "accent": {
+      "primary": "#3B82F6",
+      "primaryHover": "#2563EB",
+      "onPrimary": "#FFFFFF"
+    },
+    "semantic": {
+      "success": "#22C55E",
+      "warning": "#F59E0B",
+      "danger": "#EF4444"
+    }
+  },
+  "typography": {
+    "sans": "Inter, system-ui, sans-serif",
+    "display": "Inter, system-ui, sans-serif",
+    "mono": "JetBrains Mono, ui-monospace, monospace"
+  },
+  "radius": {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px",
+    "full": "9999px"
+  },
+  "spacing": {
+    "base": "4px",
+    "cardPadding": "16px",
+    "sectionGap": "24px"
+  }
+}

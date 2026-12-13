@@ -1,0 +1,25 @@
+{
+  "polaper-safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|view_file|grep_search|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.agents/harness/scripts/pre_tool_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "polaper-stop-verify": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ~/.agents/harness/scripts/stop_verify.py",
+        "timeout": 120
+      }
+    ]
+  }
+}

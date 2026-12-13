@@ -1,0 +1,37 @@
+# Plantilla de hooks Git (copiar a la raíz del proyecto como lefthook.yml y ejecutar `lefthook install`)
+
+pre-commit:
+  parallel: true
+  commands:
+    secrets-scan:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks protect --staged --redact --no-banner
+        else
+          echo "Aviso: gitleaks no instalado (instalar para escaneo de secretos en pre-commit)"
+        fi
+    unslop-docs:
+      glob: "*.md"
+      run: |
+        if [ -f "$HOME/.agents/skills/unslop/scripts/check_slop.py" ]; then
+          python3 "$HOME/.agents/skills/unslop/scripts/check_slop.py" {staged_files}
+        fi
+
+commit-msg:
+  commands:
+    no-ai-attribution:
+      run: |
+        if grep -iE "(co-authored-by:\s*(claude|anthropic|copilot|gemini|openai|cursor|antigravity)|generated with\s+(claude|anthropic|copilot|gemini|openai|cursor|antigravity))" {1}; then
+          echo "Error: el mensaje de commit contiene atribución a IA. Quitarla antes de commitear."
+          exit 1
+        fi
+
+pre-push:
+  commands:
+    no-jira-branch:
+      run: |
+        branch=$(git rev-parse --abbrev-ref HEAD)
+        if [ "${ALLOW_JIRA_BRANCH:-0}" != "1" ] && echo "$branch" | grep -qE '(^|[-_/])[A-Z]{2,10}-[0-9]+($|[-_/])'; then
+          echo "Error: la rama '$branch' tiene clave Jira. Renombrarla o usar ALLOW_JIRA_BRANCH=1."
+          exit 1
+        fi

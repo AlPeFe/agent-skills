@@ -20,8 +20,8 @@ Revisar si queda claro:
 Primero investigar lo que se pueda resolver solo (leer el código, la documentación, ADRs existentes). Preguntar solo lo que no se pueda deducir.
 
 ## Cómo preguntar
-- Usar preguntas de opción múltiple (AskUserQuestion o equivalente) cuando sea posible, con la opción recomendada primero y marcada como "(Recomendado)".
-- Máximo 1–4 preguntas por ronda, cada una autocontenida.
+- Usar preguntas de opción múltiple (herramienta de preguntas del agente si existe) con la opción recomendada primero y marcada como "(Recomendado)".
+- Máximo 1 a 4 preguntas por ronda, cada una autocontenida.
 - Explicar en una línea por qué importa la duda si no es obvio.
 - Agrupar las dudas en una sola ronda en vez de preguntar a goteo.
 
@@ -31,4 +31,4 @@ Primero investigar lo que se pueda resolver solo (leer el código, la documentac
 - El usuario ha dicho "decide tú": decidir, y dejar constancia de la decisión y de la alternativa descartada.
 
 ## Si el usuario no está disponible
-Tomar la interpretación más razonable, indicarlo al principio del resultado y continuar. Excepción: decisiones irreversibles (borrar datos, migraciones destructivas, despliegues) — preparar el trabajo y parar.
+Tomar la interpretación más razonable, indicarlo al principio del resultado y continuar. Excepción: decisiones irreversibles (borrar datos, migraciones destructivas, despliegues): preparar el trabajo y parar.
