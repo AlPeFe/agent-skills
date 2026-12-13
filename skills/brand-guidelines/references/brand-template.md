@@ -12,8 +12,36 @@
 La fuente de verdad numérica está en `references/tokens.json`.
 - **Modo por defecto:** claro / oscuro / ambos.
 - **Uso del color acento:** solo en acción primaria, foco y estados activos (máximo 1 botón primario por vista).
-- **Tipografía:** encabezados con `font.display`, cuerpo con `font.sans`, datos/código con `font.mono`.
 - **Densidad:** compacta / media / amplia.
+
+## Tipografía base: OpenMono
+Tipografía estándar para los productos: **OpenMono** ([openmono.com](https://openmono.com/), licencia SIL OFL 1.1, 9 pesos, 5 anchos, archivos estáticos `woff2`).
+
+- **Carga:** autoalojada en `public/fonts/` o `wwwroot/fonts/` como `.woff2` (no inventar enlaces de Google Fonts).
+- **Uso:** `font.primary` (`"OpenMono", ui-monospace, monospace`) en encabezados, navegación, etiquetas, métricas, tablas y código. Si una vista tiene bloques largos de lectura continua, usar `font.fallbackBody` solo para el párrafo corrido si mejora la legibilidad.
+- **Ligaduras:** desactivar en textos de UI (`font-variant-ligatures: none;`) y mantener activas en bloques de código (`code, pre`).
+
+Snippet `@font-face` base (mapear `font-weight` y `font-stretch` por cada archivo usado):
+
+```css
+@font-face {
+  font-family: "OpenMono";
+  src: url("/fonts/OpenMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-stretch: 100%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "OpenMono";
+  src: url("/fonts/OpenMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-stretch: 100%;
+  font-style: normal;
+  font-display: swap;
+}
+```
 
 ## Componentes y patrones UI
 - **Botones:** jerarquía primaria, secundaria, fantasma y destructiva.
@@ -28,5 +56,6 @@ La fuente de verdad numérica está en `references/tokens.json`.
 
 ## Checklist antes de cerrar un cambio visual
 - [ ] Todos los colores salen de tokens o variables CSS del proyecto (`check_brand.py` en verde).
+- [ ] Tipografía cargada con `OpenMono` autoalojada (`.woff2`) y `font-display: swap`.
 - [ ] Contraste suficiente en texto normal y estados hover/focus/disabled.
 - [ ] Revisado con captura antes/después en escritorio y móvil (sin desbordes horizontales).

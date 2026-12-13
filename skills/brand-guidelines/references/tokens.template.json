@@ -28,9 +28,20 @@
     }
   },
   "typography": {
-    "sans": "Inter, system-ui, sans-serif",
-    "display": "Inter, system-ui, sans-serif",
-    "mono": "JetBrains Mono, ui-monospace, monospace"
+    "primary": "\"OpenMono\", ui-monospace, monospace",
+    "display": "\"OpenMono\", ui-monospace, monospace",
+    "mono": "\"OpenMono\", ui-monospace, monospace",
+    "fallbackBody": "Inter, system-ui, sans-serif",
+    "source": {
+      "name": "OpenMono",
+      "url": "https://openmono.com/",
+      "license": "SIL OFL 1.1",
+      "delivery": "self-hosted woff2 (no Google Fonts CDN)",
+      "weights": [400, 500, 600, 700],
+      "stretch": "100%",
+      "uiLigatures": "none",
+      "codeLigatures": "normal"
+    }
   },
   "radius": {
     "sm": "4px",
