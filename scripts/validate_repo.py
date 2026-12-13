@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import py_compile
 import re
 import subprocess
 import sys
@@ -70,8 +69,8 @@ def validate_json_and_python(errors: list[str]) -> None:
         if ".git" in pf.parts:
             continue
         try:
-            py_compile.compile(str(pf), doraise=True)
-        except py_compile.PyCompileError as exc:
+            compile(pf.read_text(encoding="utf-8"), str(pf), "exec")
+        except SyntaxError as exc:
             fail(f"Sintaxis Python inválida en {pf.relative_to(ROOT)}: {exc}", errors)
 
 
