@@ -63,6 +63,51 @@ Usa `--dry-run` si quieres ver los cambios antes de aplicarlos, o `--antigravity
 npx skills add AlPeFe/agent-skills -g
 ```
 
+## Uso diario
+
+### 1. Invocar skills en T3 Code (Antigravity / Claude) u Orca
+| Qué quieres hacer | Cómo pedirlo |
+|---|---|
+| Arrancar una tarea en modo autónomo | `/polaper-mode <objetivo>` (en Claude Code) o "usa la skill `polaper-mode` para `<objetivo>`" |
+| Aplicar una marca concreta en UI o copy | `/brand-<nombre>` o "aplica `brand-<nombre>` a esta pantalla" |
+| Limpiar un texto que suena a IA | "pasa `unslop` a este texto" o `python3 ~/.agents/skills/unslop/scripts/check_slop.py <archivo.md>` |
+| Skills automáticas (`ask-when-unclear`, `visual-change-variants`, `decision-records`, `concise-output`) | Se activan solas según la petición o desde `polaper-mode`. |
+
+### 2. Crear branding para un proyecto nuevo
+```bash
+cp -r ~/dev/agent-skills/skills/brand-guidelines ~/dev/agent-skills/skills/brand-miapp
+```
+1. En `skills/brand-miapp/SKILL.md`: cambia `name: brand-miapp` y añade `disable-model-invocation: true` si quieres cargarla solo cuando la pidas.
+2. Renombra y rellena `references/brand-template.md` -> `brand.md` y `references/tokens.template.json` -> `tokens.json`.
+3. Reejecuta `./install.sh --all` para enlazar la nueva skill.
+4. Valida cambios UI contra tus tokens:
+   ```bash
+   python3 ~/.agents/skills/brand-miapp/scripts/check_brand.py --tokens ~/.agents/skills/brand-miapp/references/tokens.json src/styles.css
+   ```
+
+### 3. Activar validación automática en un proyecto
+En la raíz de cualquier repositorio donde trabajes con agentes:
+1. **Contexto base**: copia `harness/templates/AGENTS.md` como `AGENTS.md` y rellena los comandos reales de build/arranque.
+2. **Gate automático al cerrar turno (`Stop`)**: crea `.agent-verify.json` con los comandos que deben pasar siempre (si falla, el agente recibe el error y se autocorrige):
+   ```json
+   {
+     "commands": ["dotnet build --nologo"],
+     "timeout": 90
+   }
+   ```
+3. **Barrera Git independiente del agente**:
+   ```bash
+   cp ~/dev/agent-skills/harness/git/lefthook.yml .
+   lefthook install
+   ```
+
+### 4. Actualizar skills y hooks
+Como `install.sh` crea symlinks, basta con bajar los últimos cambios:
+```bash
+cd ~/dev/agent-skills && git pull
+```
+Solo hace falta volver a ejecutar `./install.sh --all` si se añade una carpeta de skill nueva.
+
 ## Validación del repositorio
 
 ```bash
