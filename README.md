@@ -10,7 +10,6 @@ Skills portables (estándar `SKILL.md`) y harness determinista en español para 
 | [brand-guidelines](skills/brand-guidelines/SKILL.md) | Flujo ligero de **branding bajo demanda** (`brand.md` + `tokens.json`) con validador determinista (`check_brand.py`). Para la marca `alpefe` / `polaper`, la guía, los tokens y las fuentes viven en [AlPeFe/brand](https://github.com/AlPeFe/brand). |
 | [ask-when-unclear](skills/ask-when-unclear/SKILL.md) | Detecta dudas de alcance, enfoque o criterios antes de tocar código y pregunta solo lo que no se puede deducir. |
 | [decision-records](skills/decision-records/SKILL.md) | Registra decisiones técnicas o de diseño como ADR en `docs/adr/<tipología>/` con índice global. |
-| [concise-output](skills/concise-output/SKILL.md) | Respuestas al grano: resultado primero, formato más claro (tabla, gráfico, lista o texto breve) y sin relleno. |
 | [unslop](skills/unslop/SKILL.md) | Quita patrones de escritura de IA en prosa + script determinista (`check_slop.py`). Adaptada al español de [poteto/noodle](https://github.com/poteto/noodle) (MIT). |
 | [visual-change-variants](skills/visual-change-variants/SKILL.md) | Ante cambios visuales ambiguos, genera un preview aislado del componente con 2 a 4 variantes para elegir antes de editar el código. |
 
@@ -42,7 +41,7 @@ flowchart TD
     UNS --> OK{"¿Queda algo del objetivo?"}
     OK -->|sí| T
     OK -->|necesita al usuario| H["Preguntar al final"]
-    OK -->|no| S["Resumen final<br/>concise-output"]
+    OK -->|no| S["Resumen final<br/>formato TDAH"]
 ```
 
 ## Instalación
@@ -71,7 +70,7 @@ npx skills add AlPeFe/agent-skills -g
 | Arrancar una tarea en modo autónomo | `/polaper-mode <objetivo>` (en Claude Code) o "usa la skill `polaper-mode` para `<objetivo>`" |
 | Aplicar una marca concreta en UI o copy | `/brand-<nombre>` o "aplica `brand-<nombre>` a esta pantalla" |
 | Limpiar un texto que suena a IA | "pasa `unslop` a este texto" o `python3 ~/.agents/skills/unslop/scripts/check_slop.py <archivo.md>` |
-| Skills automáticas (`ask-when-unclear`, `visual-change-variants`, `decision-records`, `concise-output`) | Se activan solas según la petición o desde `polaper-mode`. |
+| Skills automáticas (`ask-when-unclear`, `visual-change-variants`, `decision-records`) | Se activan solas según la petición o desde `polaper-mode`. |
 
 ### 2. Crear branding para un proyecto nuevo
 Para productos de `alpefe` / `polaper`, usa directamente [AlPeFe/brand](https://github.com/AlPeFe/brand) (láminas visuales, `BRAND.md`, `tokens.json`, `tokens.css` y fuentes `.woff2` / `.ttf` + `OFL`). Si necesitas una marca separada para otro proyecto:

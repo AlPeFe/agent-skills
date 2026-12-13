@@ -65,7 +65,7 @@ Quitar patrones es solo la mitad. Un texto aséptico y sin voz también se nota.
 26. **Conclusiones genéricas**: "El futuro se presenta prometedor". Dar planes o hechos concretos.
 
 ## Relación con otras skills
-`concise-output` decide la estructura y longitud de las respuestas. Esta skill se encarga de que la prosa que quede suene humana. Se pueden aplicar juntas.
+`polaper-mode` decide la estructura y el formato de salida (TDAH). Esta skill se encarga de que la prosa que quede suene humana. Se aplican juntas.
 
 ## Comprobación determinista
 Para revisar archivos Markdown antes de cerrar o commitear, ejecutar:
