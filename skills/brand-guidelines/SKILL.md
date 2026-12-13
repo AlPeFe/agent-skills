@@ -17,9 +17,10 @@ No mezclar reglas de marca en el prompt global ni en `AGENTS.md`: mantenerlas ba
 ## 1. Marca `alpefe` / `polaper` (fuente única de verdad)
 
 Toda la definición normativa y los assets compartidos viven en [AlPeFe/brand](https://github.com/AlPeFe/brand):
-- Guía completa y líneas de producto (`OPT`, `DEV`, `AGT`, `ARC`): `README.md` y `BRAND.md`.
-- Tokens oficiales: `tokens/tokens.json` y `tokens/tokens.css` (Putty Stone `#D9DAD3` / Anodized Charcoal `#161715`, foco `#2B7DE9` / `#5AA2FF`, LED `#2AA36B` / `#49D18E` y micro-pills).
-- Fuentes 100% autoalojadas (SIL OFL 1.1, cero Google Fonts): `assets/fonts/ark-pixel-12px-latin.woff2` (~12 KB) + `OpenMono` (`Regular`, `Medium`, `Bold`, `CondensedBold`, `ExtraCondensedBold`).
+- Resumen visual: `README.md` (láminas renderizadas en `assets/specimens/`).
+- Especificación normativa para IA y líneas de producto (`OPT`, `DEV`, `AGT`, `ARC`): `BRAND.md` (`https://raw.githubusercontent.com/AlPeFe/brand/main/BRAND.md`).
+- Tokens oficiales: `tokens/tokens.json` (`https://raw.githubusercontent.com/AlPeFe/brand/main/tokens/tokens.json`) y `tokens/tokens.css` (Putty Stone `#D9DAD3` / Anodized Charcoal `#161715`, foco `#2B7DE9` / `#5AA2FF`, LED `#2AA36B` / `#49D18E` y micro-pills).
+- Fuentes 100% locales (SIL OFL 1.1, cero Google Fonts): web `.woff2` en `assets/fonts/` (`ark-pixel-12px-latin.woff2` ~12 KB + 5 estilos de `OpenMono`), instalables `.ttf` en `assets/fonts/desktop/` y licencias en `assets/fonts/licenses/`.
 
 Antes de tocar UI o copy en un producto de `alpefe` / `polaper`, leer `BRAND.md` y `tokens/tokens.json` de `AlPeFe/brand` (o los tokens ya copiados en el repo del producto).
 

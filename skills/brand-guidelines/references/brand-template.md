@@ -16,19 +16,19 @@ La fuente de verdad numérica está en `references/tokens.json` (base oficial `a
 - **Densidad:** compacta / media.
 
 ## Tipografía base: Ark Pixel 12px + OpenMono (100% local)
-Sistema híbrido sin Google Fonts ni CDNs externos, servido en `.woff2` desde `assets/fonts/`, `public/fonts/` o `wwwroot/fonts/`. Los archivos `.woff2` oficiales están centralizados en [AlPeFe/brand/assets/fonts](https://github.com/AlPeFe/brand/tree/main/assets/fonts):
+Sistema híbrido sin Google Fonts ni CDNs externos, servido en `.woff2` desde `assets/fonts/`, `public/fonts/` o `wwwroot/fonts/`. Los archivos oficiales (`.woff2` web, `.ttf` de escritorio y licencias `OFL.txt`) están centralizados en [AlPeFe/brand/assets/fonts](https://github.com/AlPeFe/brand/tree/main/assets/fonts):
 
 1. **Display, navegación, títulos de tarjeta y botones (`font.display`):** **Ark Pixel 12px Proportional** ([TakWolf/ark-pixel-font](https://github.com/TakWolf/ark-pixel-font), SIL OFL 1.1).
-   - Usar siempre el **subset optimizado de ~12 KB** (Latin, acentos, flechas, símbolos geométricos y Hiragana/Katakana) en lugar del archivo completo de ~790 KB:
+   - Usar siempre el **subset optimizado de ~12 KB** (Latin, acentos, flechas, símbolos geométricos y Hiragana/Katakana) en lugar del archivo completo de ~5.1 MB (`.ttf` disponible en `AlPeFe/brand/assets/fonts/desktop/`):
      - Raw GitHub: `https://raw.githubusercontent.com/AlPeFe/brand/main/assets/fonts/ark-pixel-12px-latin.woff2`
-   - Si hace falta regenerar el subset con más rangos Unicode:
+   - Si hace falta regenerar el subset con más rangos Unicode desde el `.ttf` de `AlPeFe/brand`:
      ```bash
-     python3 -m fontTools.subset ark-pixel-12px-proportional-latin.ttf.woff2 \
+     python3 -m fontTools.subset assets/fonts/desktop/ark-pixel-12px-proportional-latin.ttf \
        --unicodes="U+0020-007E,U+00A0-00FF,U+2013-2014,U+2022,U+2190-2199,U+25A0-25FF,U+3000-30FF" \
        --flavor=woff2 \
        --output-file=ark-pixel-12px-latin.woff2
      ```
-2. **Cuerpo técnico, descripciones, código, kickers e índices (`font.primary` / `font.mono`):** **OpenMono** ([openmono.com](https://openmono.com/), SIL OFL 1.1).
+2. **Cuerpo técnico, descripciones, código, kickers e índices (`font.primary` / `font.mono`):** **OpenMono** ([openmono.com](https://openmono.com/) / [anomalyco/openmono](https://github.com/anomalyco/openmono), SIL OFL 1.1).
    - `Regular` / `Medium` / `Bold` (`100%`) para lectura técnica, metadatos y código.
    - `CondensedBold` (`75%`) para kickers y micro-pills.
    - `ExtraCondensedBold` (`62.5%`) para numeración (`01-06`), slots y selectores de frame.

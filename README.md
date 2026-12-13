@@ -74,7 +74,7 @@ npx skills add AlPeFe/agent-skills -g
 | Skills automáticas (`ask-when-unclear`, `visual-change-variants`, `decision-records`, `concise-output`) | Se activan solas según la petición o desde `polaper-mode`. |
 
 ### 2. Crear branding para un proyecto nuevo
-Para productos de `alpefe` / `polaper`, usa directamente [AlPeFe/brand](https://github.com/AlPeFe/brand) (guía, `tokens.json`, `tokens.css` y fuentes `.woff2`). Si necesitas una marca separada para otro proyecto:
+Para productos de `alpefe` / `polaper`, usa directamente [AlPeFe/brand](https://github.com/AlPeFe/brand) (láminas visuales, `BRAND.md`, `tokens.json`, `tokens.css` y fuentes `.woff2` / `.ttf` + `OFL`). Si necesitas una marca separada para otro proyecto:
 ```bash
 cp -r ~/dev/agent-skills/skills/brand-guidelines ~/dev/agent-skills/skills/brand-miapp
 ```

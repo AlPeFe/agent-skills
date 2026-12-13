@@ -49,17 +49,24 @@
       "display": {
         "name": "Ark Pixel 12px Proportional (Latin + Kana subset)",
         "upstream": "https://github.com/TakWolf/ark-pixel-font",
+        "version": "2026.11.10",
         "rawUrl": "https://raw.githubusercontent.com/AlPeFe/brand/main/assets/fonts/ark-pixel-12px-latin.woff2",
+        "desktopAsset": "assets/fonts/desktop/ark-pixel-12px-proportional-latin.ttf",
         "sizeApprox": "12KB",
         "license": "SIL OFL 1.1",
-        "delivery": "self-hosted woff2 subset (no Google Fonts CDN)"
+        "licenseFile": "assets/fonts/licenses/ArkPixel-OFL.txt",
+        "delivery": "self-hosted woff2 subset + desktop ttf (no Google Fonts CDN)"
       },
       "mono": {
         "name": "OpenMono",
         "url": "https://openmono.com/",
+        "upstream": "https://github.com/anomalyco/openmono",
+        "version": "1.002",
         "rawBaseUrl": "https://raw.githubusercontent.com/AlPeFe/brand/main/assets/fonts/",
+        "desktopDir": "assets/fonts/desktop/",
         "license": "SIL OFL 1.1",
-        "delivery": "self-hosted woff2 (no Google Fonts CDN)",
+        "licenseFile": "assets/fonts/licenses/OpenMono-OFL.txt",
+        "delivery": "self-hosted woff2 + desktop ttf (no Google Fonts CDN)",
         "weights": [400, 500, 700],
         "stretches": ["100%", "75%", "62.5%"],
         "uiLigatures": "none",
