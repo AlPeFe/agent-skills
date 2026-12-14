@@ -1,77 +1,52 @@
 ---
 name: unslop
 description: >-
-  Quitar patrones de escritura de IA de un texto en prosa (español o inglés). Usar en docs,
-  READMEs, posts, emails o cualquier texto no-código que deba sonar humano. Triggers: "unslop",
-  "humaniza esto", "que no parezca IA", "que suene natural", "limpia este texto", "quítale el tono de ChatGPT".
+  Quitar patrones de escritura de IA de cualquier texto en prosa (español o inglés). Usar en docs,
+  READMEs, ADRs, posts o mensajes no-código. Triggers: "unslop", "humaniza esto", "que no parezca IA",
+  "limpia este texto", "quítale el tono de ChatGPT".
 ---
 
 # Unslop
 
-Reescribir un texto para quitar los patrones típicos de IA y darle voz humana. No aplica a código; sí a comentarios largos, docs y mensajes.
+Edita el texto para quitar patrones de IA. Revisa las reglas de abajo y reescribe manteniendo el significado y el tono buscado (no aplica a código; sí a prosa, docs, READMEs y comentarios largos).
 
-## Proceso
-1. Detectar los patrones de abajo.
-2. Reescribir manteniendo el significado y el tono que se busca (técnico, cercano, formal…).
-3. Darle voz (siguiente sección).
-4. Autoauditoría: "¿qué delata que esto lo ha escrito una IA?" Corregir lo que quede.
-5. Entregar el texto final. Si el usuario lo pide, añadir una lista breve de los cambios principales.
+Los números de regla son IDs estables de la lista de `pstack` (los huecos corresponden a reglas eliminadas).
 
-## Darle voz
-Quitar patrones es solo la mitad. Un texto aséptico y sin voz también se nota.
-- **Tener opinión.** Reaccionar a los hechos en vez de listar pros y contras neutros.
-- **Variar el ritmo.** Frases cortas. Luego otras más largas que se toman su tiempo.
-- **Reconocer matices.** "Impresionante, pero algo inquietante" es mejor que "impresionante".
-- **Usar primera persona cuando encaje.** No es poco profesional.
-- **Dejar algo de imperfección.** Una estructura demasiado perfecta suena a algoritmo.
-- **Ser concreto.** No "esto es preocupante", sino "da mal rollo ver agentes trabajando solos a las 3 de la mañana".
-
-## Patrones a detectar
-
-### Contenido
-1. **Inflar la importancia**: "momento clave", "un testimonio de", "panorama en constante evolución", "sentar las bases", "huella imborrable". Quitar la grandilocuencia y contar qué pasó.
-2. **Citar nombres por citar**: listar medios o empresas sin contexto. Elegir uno y decir qué dijo.
-3. **Gerundios de relleno**: "…, destacando…", "…, garantizando…", "…, reflejando…", "…, fomentando…". Borrar o desarrollar con datos.
-4. **Lenguaje promocional**: "vibrante", "impresionante", "revolucionario", "de renombre", "imprescindible", "en pleno corazón de". Describir de forma neutra.
-5. **Atribuciones vagas**: "los expertos creen", "según diversos informes", "algunos críticos señalan". Nombrar la fuente o borrar.
-6. **Retos de plantilla**: "A pesar de los desafíos, sigue prosperando". Sustituir por hechos concretos.
-
-### Lenguaje
-7. **Vocabulario de IA**. En español: "cabe destacar", "es fundamental", "crucial", "potenciar", "fomentar", "sinergia", "en el panorama actual", "adentrarse en", "un abanico de", "sin lugar a dudas", "en definitiva". En inglés: additionally, crucial, delve, enhance, fostering, landscape, pivotal, showcase, tapestry, testament, underscore, vibrant. Usar palabras normales.
-8. **Evitar el verbo "ser"**: "se erige como", "funciona como", "cuenta con", "presume de". Decir "es" o "tiene".
-9. **Paralelismos negativos**: "No es solo X, es Y" / "No se trata solo de X, sino de Y". Decirlo directamente.
-10. **Regla de tres**: forzar ideas en grupos de tres. Usar el número que salga natural.
-11. **Rotar sinónimos**: protagonista/personaje principal/figura central en un mismo párrafo. Elegir uno y repetirlo.
-12. **Falsos rangos**: "desde X hasta Y" cuando X e Y no están en una escala real. Enumerar sin más.
-
-### Estilo
-13. **Rayas y guiones largos**: evitarlos. Usar puntos, comas o paréntesis.
-14. **Dos puntos como muletilla**: bien antes de una lista o ejemplo, no como conector a mitad de frase.
-15. **Negritas en exceso**: no poner en negrita cada nombre propio o sigla.
-16. **Listas con cabecera en línea**: "**Rendimiento:** el rendimiento mejoró…". Pasarlo a prosa.
-17. **Títulos En Mayúsculas Cada Palabra**: en español no se usa. Solo la primera letra.
-18. **Emojis decorativos**: quitarlos de títulos y viñetas.
-19. **Comillas tipográficas mezcladas**: unificar (rectas "…" en técnico, o latinas «…» si el texto ya las usa).
-20. **Calcos del inglés**: "jugar un rol", "hacer sentido", "en orden a", "aplicar para", abusar de la pasiva ("fue desarrollado por"). Usar la forma natural en español.
-
-### Artefactos de chatbot
-21. **Frases de chatbot**: "¡Espero que te sirva!", "Si necesitas algo más, dímelo", "¡Claro!", "¡Por supuesto!". Quitar.
-22. **Avisos de conocimiento limitado**: "Aunque los detalles específicos son limitados…". Buscar la fuente o quitar.
-23. **Tono adulador**: "¡Excelente pregunta! ¡Tienes toda la razón!". Responder directamente.
-
-### Relleno
-24. **Frases de relleno**: "con el fin de" → "para"; "debido al hecho de que" → "porque"; "es importante señalar que" → borrar; "a día de hoy" → "hoy".
-25. **Exceso de cautela**: "podría llegar a considerarse que posiblemente" → "puede".
-26. **Conclusiones genéricas**: "El futuro se presenta prometedor". Dar planes o hechos concretos.
-
-## Relación con otras skills
-`polaper-mode` decide la estructura y el formato de salida (TDAH). Esta skill se encarga de que la prosa que quede suene humana. Se aplican juntas.
+3. Sin gerundios de cola que no aporten hechos ("..., destacando...", "..., garantizando...", "highlighting...", "ensuring...").
+5. Sin atribuciones vagas ("los expertos creen", "experts believe"). Nombra la fuente o bórralo.
+7. Sin vocabulario de IA. ES: "cabe destacar", "es fundamental", "crucial", "potenciar", "fomentar", "sinergia", "en el panorama actual", "adentrarse en", "un abanico de", "sin lugar a dudas". EN: additionally, crucial, delve, enhance, foster, landscape, pivotal, showcase, testament, underscore, vibrant.
+8. Di "es" o "tiene", no "se erige como", "funciona como", "cuenta con", "presume de" ("serves as", "stands as", "boasts", "features").
+9. Sin "no es solo X, sino Y" ("not just X, but Y"). Di el punto directamente.
+10. No fuerces ideas en grupos de tres.
+11. Un solo nombre por concepto. Repítelo en vez de rotar sinónimos.
+12. Sin "desde X hasta Y" ("from X to Y") salvo que X e Y estén en una escala real.
+13. Sin rayas largas (`—`), semirrayas (`–`) ni guiones usados como incisos, ni paréntesis en su lugar. Usa punto o coma.
+14. Los dos puntos van antes de una lista o un ejemplo, nunca como conector a mitad de frase.
+15. No pongas en negrita cada nombre propio o sigla.
+16. Sin etiqueta en negrita con dos puntos que repita su propia línea ("**Rendimiento:** el rendimiento mejoró..."). Una entrada en negrita terminada en punto que añade detalle nuevo sí vale.
+17. Títulos en minúsculas de frase (solo mayúscula inicial), nunca Title Case.
+18. Sin emojis decorativos en títulos ni viñetas.
+19. Comillas rectas (`"..."`) en texto técnico.
+20. Sin frases de chatbot ("¡Espero que te sirva!", "Si necesitas algo más, dímelo", "I hope this helps!", "Let me know if...").
+22. Sin aperturas aduladoras ni de cortesía ("¡Excelente pregunta!", "¡Claro!"). Responde directamente.
+23. Corta relleno y calcos: "con el fin de" -> "para", "debido al hecho de que" -> "porque", "in order to" -> "to"; borra "es importante señalar que" / "it is important to note that"; evita "jugar un rol", "hacer sentido", "aplicar para".
+24. Como mucho un matiz de duda ("puede" / "may").
+25. Sin conclusiones genéricas. Da planes o hechos concretos.
+26. Sin sustantivos metáfora abstractos: `substrate`, `wedge`, `vector`, `nexus`, `primitive`, `harness`, `surface`, `scaffolding`, `paradigm`, `ratchet`, `north star`, `flywheel` (ni sus calcos en español). Usa la palabra concreta.
+27. Di qué hace, no cómo se siente. Nombra el mecanismo o el número. Borra cualquier frase que pudiera pegarse igual en la doc de otro proyecto.
+28. Una idea por frase. Divide cualquier frase que obligue a releer.
+29. Voz activa. Nombra al actor salvo que sea irrelevante o desconocido.
+30. Corta adverbios o usa un verbo más fuerte. Da la cifra.
+31. Usa la palabra simple: "usar" (no "utilizar" ni "aprovechar" como muletilla); en inglés "use" (no "utilize" ni "leverage").
+32. Sin metáforas, aforismos, código personificado ni verbos figurados cuando exista una frase literal.
+33. Escribe frases completas con sus artículos y verbos. Evita telegráficos con flechas y abreviaturas en prosa continua.
 
 ## Comprobación determinista
-Para revisar archivos Markdown antes de cerrar o commitear, ejecutar:
-`python3 scripts/check_slop.py <archivo.md>`
+Para validar archivos Markdown antes de cerrar o commitear:
 
-Detecta vocabulario típico de IA (ES/EN), rayas largas, frases de chatbot y líneas de atribución a IA.
+```bash
+python3 scripts/check_slop.py <archivo.md>
+```
 
 ---
-Adaptación al español de [unslop](https://github.com/poteto/noodle/tree/main/.agents/skills/unslop) de Lauren Tan (poteto), licencia MIT. Ver `LICENSE` en esta carpeta.
+Adaptada a ES/EN de [pstack/skills/unslop](https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md) de Lauren Tan (`poteto`), licencia MIT (ver [LICENSE](LICENSE)). En tareas con `polaper-mode`, el formato de salida lo marca la sección TDAH de `polaper-mode` y esta skill limpia la prosa.

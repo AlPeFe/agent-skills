@@ -28,6 +28,7 @@ AI_PHRASES = [
     r"\ba d[ií]a de hoy\b",
     r"\bno es solo\b.{1,60}\bsino\b",
     r"\bno se trata solo de\b.{1,60}\bsino\b",
+    r"\bsinergia\b",
     r"\b¡espero que te sirva!?\b",
     r"\bsi necesitas algo m[aá]s,\s*d[ií]melo\b",
     r"\b¡excelente pregunta!?\b",
@@ -39,6 +40,12 @@ AI_PHRASES = [
     r"\bunderscore\b",
     r"\btestament to\b",
     r"\bvibrant landscape\b",
+    r"\butilize\b",
+    r"\bleverage\b",
+    r"\bnorth star\b",
+    r"\bflywheel\b",
+    r"\bi hope this helps!?\b",
+    r"\blet me know if you need\b",
 ]
 
 ATTRIBUTION_PATTERNS = [

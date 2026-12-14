@@ -10,7 +10,7 @@ Skills portables (estándar `SKILL.md`) y harness determinista en español para 
 | [brand-guidelines](skills/brand-guidelines/SKILL.md) | Flujo ligero de **branding bajo demanda** (`brand.md` + `tokens.json`) con validador determinista (`check_brand.py`). Para la marca `alpefe` / `polaper`, la guía, los tokens y las fuentes viven en [AlPeFe/brand](https://github.com/AlPeFe/brand). |
 | [ask-when-unclear](skills/ask-when-unclear/SKILL.md) | Detecta dudas de alcance, enfoque o criterios antes de tocar código y pregunta solo lo que no se puede deducir. |
 | [decision-records](skills/decision-records/SKILL.md) | Registra decisiones técnicas o de diseño como ADR en `docs/adr/<tipología>/` con índice global. |
-| [unslop](skills/unslop/SKILL.md) | Quita patrones de escritura de IA en prosa + script determinista (`check_slop.py`). Adaptada al español de [poteto/noodle](https://github.com/poteto/noodle) (MIT). |
+| [unslop](skills/unslop/SKILL.md) | Quita patrones de escritura de IA en prosa (reglas 3–33 de [pstack/unslop](https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md) de `poteto`, MIT) + script determinista (`check_slop.py`). |
 | [visual-change-variants](skills/visual-change-variants/SKILL.md) | Ante cambios visuales ambiguos, genera un preview aislado del componente con 2 a 4 variantes para elegir antes de editar el código. |
 
 ## Harness determinista (`harness/`)
