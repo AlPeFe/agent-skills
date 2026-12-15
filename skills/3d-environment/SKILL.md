@@ -47,4 +47,4 @@ Usar `python3` del sistema (`Pillow` + `numpy`) para producir texturas potencia 
    godot --headless --import --path "<raiz_proyecto>"
    godot --headless --quit-after 2 --path "<raiz_proyecto>" res://godot/<escena>.tscn
    ```
-3. Revisar visualmente los 3 ángulos antes de escalar el pipeline a varios distritos con curva paramétrica compartida (`road_frame(s)`).
+3. Revisar visualmente los 3 ángulos antes de escalar el pipeline a un distrito urbano denso con kit modular (`nagoya_arch_kit.py`: avenida de 4 carriles + mediana, puente peatonal *hodōkyō*, *mansions* con balcones, edificio de oficinas, *konbini* con parking frontal, callejón residencial sin acera *rosokutai*, casas con muro *burokku-bei*, parque *jidō-kōen* y templo/santuario) o a varios distritos con curva paramétrica compartida (`road_frame(s)`).

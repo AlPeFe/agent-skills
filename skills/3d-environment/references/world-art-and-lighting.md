@@ -38,9 +38,17 @@ Al escalar un tramo piloto a una avenida de varios distritos (`150-180 m`) con c
 - Compartir la misma función `road_frame(s)` (`s <= s0` recto; `s > s0` arco `R = 135 m`, `theta = (s - s0) / R`) entre Blender y Godot 4 (`Z_godot = -Y_blender`, `rotation.y = theta`) para que los vehículos giren suavemente.
 - Dividir aceras curvas en franjas laterales de `3,5-4,2 m` para mantener proporción cuadrada de las losas.
 
+### Kit modular de distrito japonés denso y errores sutiles evitados
+Al escalar el piloto a un barrio completo (`scripts/nagoya_arch_kit.py`, `scripts/build_nagoya_dense_district.py`, `godot/nagoya_district.tscn`):
+- **Asfalto limpio separado del asfalto con marcas viales:** usar `tex_asphalt_plain.png` (sin líneas blancas) para parkings de *konbini*, tableros de pasarelas y base del terreno, reservando `tex_asphalt_2lane.png` para calzadas de 4 carriles y `tex_asphalt_sidelane.png` (*rosokutai* sin acera elevada) para callejones residenciales.
+- **UVs calculadas por coordenadas en rótulos de doble cara:** al generar caras opuestas (`+X` y `-X`) con `list(reversed(vs))`, calcular `(u, v)` directamente desde `(lp.vert.co.y, lp.vert.co.z)` para evitar que las señales azules del puente peatonal queden boca abajo en una cara.
+- **Convención de rotación en módulos con frente `-Y` local:** rotar `rot_z = +pi/2` orienta la fachada hacia `+X` (Este) y `rot_z = -pi/2` hacia `-X` (Oeste); verificar siempre en el render del callejón que muros *burokku-bei* y portones miran hacia la calzada.
+- **Despeje de cables y altura libre en puentes peatonales (*hodōkyō*):** cortar la línea de postes *denchū* antes de la viga del puente (`Z_deck = 5,25 m`, despejando buses de `3,1 m` con >2 m de margen) y desviarla hacia el callejón lateral para evitar colisiones.
+- **Ventanas traseras y remate de horizontes:** añadir ventanas retranqueadas en fachadas posteriores y bloques secundarios en los extremos Este/Oeste para que ninguna cámara 3/4 vea huecos vacíos.
+
 ## 3. Lista de control QA y limpieza Git
 - Ventanas retranqueadas, aleros curvos con vigas y bajantes, bordillos biselados y cero hastiales sobresaliendo.
-- Detalles japoneses auténticos (*kōshi*, *shoji*, *noren*, *tenji*, postes *denchū* con cables `Z > 6,2 m`, rótulos legibles, sin repetir el mismo interior en plantas altas).
+- Detalles japoneses auténticos (*kōshi*, *shoji*, *noren*, *tenji*, postes *denchū* con cables `Z > 6,2 m`, rótulos legibles y derechos en ambas caras, sin repetir el mismo interior en plantas altas).
 - Follaje *alpha-cutout* nítido sin halo negro y con sombra orgánica moteada en la acera.
 - Personajes `PSX3DS_*` intactos (`DIFFUSE_BURLEY` + latón metálico) y contacto AO bajo los pies.
 - Arranque limpio en Godot 4 (`--import` + `--quit-after 2` con código `0`) y sin versionar `.import`, `.blend1` ni PNGs extraídos de `.glb`.
