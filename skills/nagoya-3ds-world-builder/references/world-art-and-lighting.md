@@ -62,3 +62,11 @@ Comprobar siempre una fachada blanca o papel en sol y sombra antes de ajustar ma
 | Escala y apoyo | Zapatos, ruedas de bici, banco, bordillo y *tenji* | Cero objetos flotantes; contacto AO visible bajo cada NPC y prop. |
 | Vida en Godot 4 | `[B]` bus, balanceo *noren*, `[1-4]` luz, `[C]` cámaras, `[R]` `400×240` | Movimiento desincronizado suave; AO del bus sincronizada; cero errores en consola. |
 | Higiene Git | `git status` tras `godot --headless --import` | No versionar `.import`, `.blend1` ni PNGs duplicados extraídos de `.glb`. |
+
+## 6. Curvas de bulevar y eje paramétrico compartido (Blender ↔ Godot 4)
+
+Al ampliar una calle a varios distritos (`150-180 m`) con una curva suave:
+- **Compartir una única función `road_frame(s)`** entre Blender (`s <= s0` recto, `s > s0` arco circular `R = 120-150 m`, `theta = (s - s0) / R`) y Godot 4 (`Z_godot = -Y_blender`, `rotation.y = theta`) para que el bus y otros vehículos sigan la curva sin desviarse.
+- **Dividir las aceras curvas en franjas laterales de `3,5-4,2 m`** para que las losas de pavimento mantengan proporción cuadrada sin estirarse radialmente.
+- **Dar identidad propia a cada tramo:** por ejemplo, paso a nivel *fumikiri* (luces rojas alternas `Town_Fumikiri_A/B`) + *kōban* + *torii* en un extremo, núcleo comercial y parada central en medio, y bulevar curvo con camioneta *keitora* y torre al horizonte en el otro extremo.
+
