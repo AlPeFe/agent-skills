@@ -13,6 +13,7 @@ Skills portables (estándar `SKILL.md`) y harness determinista en español para 
 | [unslop](skills/unslop/SKILL.md) | Quita patrones de escritura de IA en prosa (reglas 3–33 de [pstack/unslop](https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md) de `poteto`, MIT) + script determinista (`check_slop.py`). |
 | [visual-change-variants](skills/visual-change-variants/SKILL.md) | Ante cambios visuales ambiguos, genera un preview aislado del componente con 2 a 4 variantes para elegir antes de editar el código. |
 | [psx-3ds-human-character](skills/psx-3ds-human-character/SKILL.md) | Pipeline para crear NPCs humanos semi-chibi 3D al estilo PSX / *Tokyo Bus Guide* × Nintendo 3DS con texturas pintadas ortográficas, esculpido anatómico en Blender 5.3 y validación en Godot 4. |
+| [nagoya-3ds-world-builder](skills/nagoya-3ds-world-builder/SKILL.md) | Pipeline para diseñar y mejorar calles y barrios urbanos japoneses 3D en Blender 5.3 y Godot 4 con estética seria PSX / Dreamcast × Nintendo 3DS (composición a altura de hombro, luz neutra, follaje asimétrico, props cotidianos y playtest). |
 
 ## Harness determinista (`harness/`)
 
