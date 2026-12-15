@@ -1,5 +1,5 @@
 ---
-name: psx-3ds-human-character
+name: 3d-character
 description: Usar cuando se necesite crear un personaje humano 3D low-poly semi-chibi con rostro semipoligonal realista y texturas pintadas al estilo PSX / Dreamcast (Tokyo Bus Guide, Shenmue) adaptado a Nintendo 3DS en Blender y Godot 4.
 ---
 
@@ -30,7 +30,7 @@ Revisar ambas imágenes antes de pasar al paso 2.
 Ejecutar el script con `python3` del sistema:
 
 ```bash
-python3 skills/psx-3ds-human-character/scripts/prep_psx3ds_textures.py \
+python3 skills/3d-character/scripts/prep_psx3ds_textures.py \
   --face "<ruta_cara>" \
   --atlas "<ruta_atlas_2x2>" \
   --out-dir "assets/<carpeta_npc>/textures" \

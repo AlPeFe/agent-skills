@@ -1,0 +1,46 @@
+# Referencia de entornos 3D: relieve arquitectónico, PBR, follaje alpha y Godot 4
+
+Parámetros validados en el **piloto de manzana de Sakae-machi** (`scripts/prep_pilot_env_textures.py`, `scripts/build_sakae_pilot_block.py`, `godot/sakae_pilot_block.tscn`) y la **avenida curva x3** (`scripts/street_3x_expansion.py`, `godot/main_street_controller.gd`).
+
+## 1. Estándares contra el aspecto cúbico y plano
+
+| Elemento | Error habitual (evitar) | Acabado low-poly japonés real |
+| :--- | :--- | :--- |
+| Ventanas y escaparates | Plano pegado a ras de muro | Retranqueo 3D de `16-28 cm`, jambas, dintel, alféizar biselado, parteluces 3D, celosía *kōshi* y cajón *tobukuro* |
+| Tejados japoneses | Pirámide lisa (`make_hip_roof`) | Aleros curvos *sori* de teja *kawara*, vigas *taruki* vistas, canalón *noki-doi*, cumbrera *mune*, hastial triangular enrasado y bajantes *amadōi* |
+| Calzada y acera | Plano liso y caja con arista viva | Asfalto con bombé (`+3,5 cm`), cunetas *mizo* con rejillas metálicas y bordillos de granito biselados por bloques (`1,6 m`) |
+| Árboles y follaje | Icoesferas sólidas | Tronco nudoso con corteza + 4 ramas + ~30 tarjetas arqueadas `ALPHA_SCISSOR` (1 *draw call* por árbol) con dilatación RGB |
+| Base y aleros | Brillo uniforme de suelo a techo | Vertex Color AO en `COLOR_0` oscureciendo base (`0.56`) y bajos (`0.76`) + quads suaves de sombra de contacto |
+| Cielo y horizonte | Degradado vacío o prismas lisos | Panorama HDRI nublado `2K` + silueta discreta de hito lejano (ej. Torre Sakae) |
+
+## 2. Recetas técnicas Blender 5.3 → glTF 2.0 → Godot 4
+
+### Vertex Color AO (`COLOR_0`)
+En Blender 5.3, `BMLayerItem.name` es de solo lectura tras `.verify()`. Crear o recuperar `"Col"` directamente:
+```python
+col_layer = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
+```
+Multiplicar `Diffuse * VertexColor("Col")` con `ShaderNodeMix` (`RGBA`, `MULTIPLY`, `Factor = 1.0`). En Godot 4 activar `smat.vertex_color_use_as_albedo = true` en materiales de entorno para replicar el desgaste y la oclusión sin coste extra de shader.
+
+### Tarjetas de hojas *alpha-cutout* sin halos negros
+1. Generar ramas japonesas aisladas sobre negro puro `#000000`.
+2. Extraer alfa por luminancia máxima (`clip((mx - 14) / 26, 0, 1)`), filtrar ruido con `MedianFilter(3)` y ejecutar **6 pasadas de `MaxFilter(5)`** para dilatar el color de la hoja hacia los píxeles transparentes.
+3. En Blender: `blend_method = "CLIP"`, `alpha_threshold = 0.42`, doble cara.
+4. En Godot 4:
+   ```gdscript
+   smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+   smat.alpha_scissor_threshold = 0.42
+   smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+   ```
+
+### Curvas de bulevar y eje paramétrico compartido
+Al escalar un tramo piloto a una avenida de varios distritos (`150-180 m`) con curva suave:
+- Compartir la misma función `road_frame(s)` (`s <= s0` recto; `s > s0` arco `R = 135 m`, `theta = (s - s0) / R`) entre Blender y Godot 4 (`Z_godot = -Y_blender`, `rotation.y = theta`) para que los vehículos giren suavemente.
+- Dividir aceras curvas en franjas laterales de `3,5-4,2 m` para mantener proporción cuadrada de las losas.
+
+## 3. Lista de control QA y limpieza Git
+- Ventanas retranqueadas, aleros curvos con vigas y bajantes, bordillos biselados y cero hastiales sobresaliendo.
+- Detalles japoneses auténticos (*kōshi*, *shoji*, *noren*, *tenji*, postes *denchū* con cables `Z > 6,2 m`, rótulos legibles, sin repetir el mismo interior en plantas altas).
+- Follaje *alpha-cutout* nítido sin halo negro y con sombra orgánica moteada en la acera.
+- Personajes `PSX3DS_*` intactos (`DIFFUSE_BURLEY` + latón metálico) y contacto AO bajo los pies.
+- Arranque limpio en Godot 4 (`--import` + `--quit-after 2` con código `0`) y sin versionar `.import`, `.blend1` ni PNGs extraídos de `.glb`.

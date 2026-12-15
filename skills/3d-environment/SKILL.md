@@ -1,0 +1,50 @@
+---
+name: 3d-environment
+description: Usar cuando se construya o mejore un entorno, calle o barrio urbano japonés 3D con estética seria PSX / Dreamcast (Shenmue, Tokyo Bus Guide, SMT IV) adaptada a Nintendo 3DS en Blender 5.3 y Godot 4, aplicando texturas PBR CC0, relieve arquitectónico retranqueado, árboles alpha-cutout y Vertex Color AO.
+---
+
+# Pipeline de entornos 3D urbanos (PSX / Dreamcast × Nintendo 3DS en Blender 5.3 y Godot 4)
+
+Flujo reproducible para crear calles y barrios japoneses 3D creíbles, con profundidad arquitectónica real, materiales desgastados y follaje orgánico sobre presupuestos low-poly, evitando cajas planas tipo Lego, texturas geométricas dibujadas con Pillow, árboles de esferas sólidas y paletas cartoon.
+
+> **Skill complementaria:** para los personajes humanos dentro de la escena, usar siempre `3d-character` y conservar intactos los materiales `PSX3DS_*` (`DIFFUSE_BURLEY`).
+
+## Referencia técnica
+- Estándares de relieve arquitectónico, texturas PBR, Vertex Color AO (`COLOR_0`), follaje *alpha-cutout*, curvas compartidas y Godot 4 en [world-art-and-lighting.md](references/world-art-and-lighting.md).
+
+## Pasos
+
+### 1. Validar primero una manzana piloto antes de expandir
+Nunca construir una avenida entera de cajas lisas desde cero. Resolver primero una **manzana piloto** (2-3 edificios japoneses representativos, acera/bordillo, calzada, árboles *alpha-cutout*, cielo y NPCs `3d-character`) y revisarla desde **3 planos**:
+1. **Paseo a altura de hombro (`Y = 1,66 m`, `FOV 34-36°`):** escala humana real, cables altos y cielo con nubes.
+2. **Vista 3/4 de manzana:** silueta de tejados, variedad de retranqueos, bordillos biselados y transparencia del follaje.
+3. **Primer plano de fachada y parada:** ventanas hundidas, cartelería japonesa nítida, grano de material y sombras de contacto AO.
+
+### 2. Preparar texturas reales desgastadas (nunca rectángulos planos de Pillow)
+Usar `python3` del sistema (`Pillow` + `numpy`) para producir texturas potencia de dos (`512×512`) con micrograno real:
+- **PBR real de arquitectura y suelo (`Diffuse + Normal GL + Roughness`):** partir de texturas fotogramétricas **CC0** (por ejemplo Poly Haven: `asphalt_02`, `precast_stone_paving`, `grey_roof_tiles`, `concrete_tile_facade`, `grey_plaster_02`, `wood_planks`, `chinese_cedar_bark`, `denim_fabric`) gradadas a tonos urbanos japoneses sobrios con suciedad de humedad en base y escorrentías de lluvia, o mapas difusos ortográficos de `image-generator`.
+- **Tarjetas de follaje *alpha-cutout* (`1024×1024` RGBA):** generar ramas japonesas aisladas (ej. *Zelkova / Keyaki*) sobre negro puro `#000000`, extraer la máscara alfa y aplicar **6 pasadas de dilatación RGB** para evitar halos oscuros al hacer mipmapping en Godot 4.
+- **Cielo panorámico con nubes (`2K HDR`):** usar un cielo parcialmente nublado (`PanoramaSkyMaterial` en Godot 4) en lugar de un degradado plano vacío.
+- **Interiores y cartelería diferenciados:** no repetir la misma textura de lámparas en todas las ventanas superiores; separar papel *washi* cálido (*shoji*), interior de *kissaten* en planta baja, cristal con cortina suave en segunda planta y rótulos japoneses reales (`市バス`, cartel de café).
+
+### 3. Modelar relieve arquitectónico 3D real, árboles orgánicos y Vertex Color AO (Blender 5.3)
+1. **Huecos retranqueados (`16-28 cm` de profundidad):** ventanas, puertas y escaparates con jamba interior, dintel, alféizar biselado, parteluces 3D, celosías verticales de madera (*kōshi*) proyectando sombra sobre el *shoji*, cajones de contraventana (*tobukuro*) y barandillas metálicas.
+2. **Tejados japoneses auténticos y remates:**
+   - Aleros curvos cóncavos (*sori*) de teja *kawara* con **vigas vistas (*taruki*)**, canalón (*noki-doi*), cumbrera (*mune*), remates *onigawara*, hastiales triangulares enrasados y **bajantes de lluvia (*amadōi*)** con abrazaderas en las esquinas.
+   - Variar retranqueos (`±0,3 m`) y alturas entre edificios, añadir toldos curvos festoneados, cortinas *noren* de tela curvada y carteles perpendiculares en hierro forjado.
+3. **Calzada abombada y anclas cotidianas a escala humana:**
+   - Asfalto con bombé central (`+3,5 cm`) cayendo a cunetas de hormigón (*mizo*) con rejillas de desagüe y **bordillos de granito biselados en bloques individuales**.
+   - Bicicletas *mamachari*, postes *denchū* con banda de aviso a la cintura y cables altos (`Z = 6,5-7,2 m`), bloques táctiles amarillos (*tenji*), unidades A/C (*shitsugaiki*) en callejones, pizarra A-frame e indicios de rutina interrumpida (paquete y paraguas sobre el banco).
+4. **Árboles *alpha-cutout* (cero esferas sólidas):**
+   - Tronco nudoso con corteza real + 4 ramas bifurcadas + ~30 tarjetas curvadas de hojas en 1 malla por árbol (1 *draw call*) con sombreado más frío en las capas bajas.
+5. **Vertex Color AO horneado (`COLOR_0`):**
+   - Crear la capa con `bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")` (en Blender 5.3 `.name` es de solo lectura tras `.verify()`), oscurecer bases de muro (`~0.56`) y caras inferiores (`0.76`) y multiplicar `Diffuse * VertexColor("Col")` para exportar `COLOR_0` nativo a glTF 2.0.
+
+### 4. Integración en Godot 4 (`gl_compatibility`), QA visual y escalado
+1. Activar `vertex_color_use_as_albedo = true` en materiales de entorno (salvo cristales emisivos, rótulos y AO transparente), configurar follaje con `TRANSPARENCY_ALPHA_SCISSOR` (`0.42`) + `CULL_DISABLED`, usar `PanoramaSkyMaterial` + `AgX` + sombras PSSM de 4 cascadas y mantener `DIFFUSE_BURLEY` (y `metallic` en piezas de latón) en los personajes `PSX3DS_*`.
+2. Validar siempre en Godot 4 headless sin errores ni advertencias:
+   ```bash
+   godot --headless --import --path "<raiz_proyecto>"
+   godot --headless --quit-after 2 --path "<raiz_proyecto>" res://godot/<escena>.tscn
+   ```
+3. Revisar visualmente los 3 ángulos antes de escalar el pipeline a varios distritos con curva paramétrica compartida (`road_frame(s)`).
