@@ -39,26 +39,33 @@ Relieve 3D sobre el hemisferio frontal (`cos_t > 0.15`), ajustando `v` a las coo
 - **Nariz 3D (`v = 0.60` hasta punta `v = 0.44`):** proyección progresiva hasta `+0.175 * head_ry` en la punta, caída limpia al surco nasolabial en `v = 0.39..0.44` y aletas nasales `+0.056 * head_ry` en `du = 0.050`, `v = 0.428`.
 - **Boca y mentón:** proyección maxilar `+0.042`, labio superior (`v = 0.335`) `+0.036`, línea labial (`v = 0.315`) `-0.022`, labio inferior (`v = 0.290`) `+0.038`, hendidura mentolabial (`v = 0.238`) `-0.028` y mentón (`v = 0.185`) `+0.062`.
 
-## 3. Recorte de pelo sobre orejas y nuca
+## 3. Recorte de pelo sobre orejas, sienes y repetición UV
 
-Evita enterrar las orejas dentro del pelo o dejar un triángulo vacío detrás de ellas:
+Evita enterrar las orejas, dejar sienes descubiertas bajo gorras o estirar hebras horizontalmente:
 
 ```python
-ear_cutout = _gauss(abs_a, 1.48, 0.18)
-behind_ear = _smoothstep(1.62, 2.05, abs_a)
+temple_sb  = _gauss(abs_a, 1.08, 0.24)          # patillas limpias delante de la oreja
+ear_cutout = _gauss(abs_a, 1.50, 0.17)          # arco estrecho sobre la oreja
+behind_ear = _smoothstep(1.65, 2.05, abs_a)     # caída completa hacia la nuca
 z_bot = (
-    0.76 * (fw ** 1.35)
-    + 0.06 * sw * (1.0 - ear_cutout) * (1.0 - behind_ear)
-    + 0.24 * ear_cutout
-    - 0.68 * behind_ear
+    0.60 * (fw ** 1.35)
+    - 0.22 * temple_sb
+    + 0.16 * ear_cutout * (1.0 - behind_ear)
+    - 0.70 * behind_ear
 )
+# CRÍTICO: el cráneo alcanza rx_m ~= 1.08 en las sienes; usar vol_x >= 1.11 en el pelo
+# (y banda de gorra >= 1.13) para que la piel lateral nunca atraviese las patillas.
 ```
+
+- **Activar siempre `tex.extension = "REPEAT"` en materiales de pelo** cuando se use `loft_rings` con `uv_scale=(2.0, 0.94)` (manteniendo `v` en `[0.02, 0.96]`). Dejar `EXTEND` recorta `u > 1.0` a la última columna de píxeles y genera franjas horizontales alrededor de melenas bob y nucas.
+- **Raíces hundidas en flequillos (`root_tuck`):** iniciar la escala del mechón dentro del casco en `u = 0` (`sc = 1.01 + 0.07 * _smoothstep(0.0, 0.30, u)`) para evitar picos visibles sobre la coronilla.
 
 ## 4. Errores conocidos en Blender 5.3 y Godot 4
 
 1. **Torso con doble material (frontal + espalda):** añadir `mat_front` y `mat_back` a `mesh.materials` antes de fijar `poly.material_index = 1` en las caras traseras. Si se asigna `material_index` en `bmesh` antes de tener el segundo slot en la malla, Blender lo recorta a `0`.
 2. **Caída limpia de hombros:** desplazar el origen del brazo hacia dentro y abajo (`shoulder_x - 0.008 * h`, `z_shoulder - 0.036 * h`), inclinar los brazos ~60° en pose A y estrechar el bucle raíz embebido (`0.58 * r_sh` en `t = -0.12`).
-3. **Filtrado de grupos de vértices por lado:** comprobar siempre `o.name.endswith("_L") or "_L_" in o.name`. No usar `"_L" in o.name`, porque nombres como `*_LegSkin_R` coinciden por error y pierden todo el skinning de la pierna derecha.
-4. **Paridad de color sRGB vs lineal:** los PNG se cargan en sRGB mientras que los colores planos en `Principled BSDF` son lineales. Convertir cualquier color plano mediante transferencia sRGB a lineal.
-5. **Compositor en Blender 5.3:** `Scene.node_tree` ya no existe en Blender 5.3. Cualquier ajuste posterior de color o saturación se realiza con `python3` del sistema y `Pillow`.
-6. **Importación y sombreado en Godot 4:** ejecutar `godot --headless --import` tras añadir cualquier `.glb` nuevo y mantener `DIFFUSE_BURLEY` + `metallic = 0.0` en materiales `PSX3DS_` para conservar el aspecto PSX/Dreamcast sin contorno cartoon.
+3. **Filtrado de grupos de vértices y accesorios de manga:** comprobar siempre `o.name.endswith("_L") or "_L_" in o.name`. No usar `"_L" in o.name`, porque nombres como `*_LegSkin_R` coinciden por error y pierden todo el skinning de la pierna derecha. Además, incluir `_Sleeve_` (con guion bajo final) en brazaletes o galones de puño (`*_Sleeve_Armband_L`, `*_Sleeve_CuffJade_R`) para que el filtro de brazo aísle sus pesos limpiamente.
+4. **Recorte UV del cuello interior en prendas:** si la textura frontal de un uniforme o chaqueta dibuja un cuello interior redondeado en el borde superior (`v > 0.90`), escalar y acotar `v` en el torso (`loop.uv.y = min(0.89, loop.uv.y * 0.93)`) para que la abertura en V encaje a ras del cuello 3D.
+5. **Paridad de color sRGB vs lineal:** los PNG se cargan en sRGB mientras que los colores planos en `Principled BSDF` son lineales. Convertir cualquier color plano mediante transferencia sRGB a lineal.
+6. **Compositor en Blender 5.3:** `Scene.node_tree` ya no existe en Blender 5.3. Cualquier ajuste posterior de color o saturación se realiza con `python3` del sistema y `Pillow`.
+7. **Importación y sombreado en Godot 4:** ejecutar `godot --headless --import` tras añadir cualquier `.glb` nuevo y mantener `DIFFUSE_BURLEY` en materiales `PSX3DS_` (`metallic = 0.0` en tela/piel, preservando `metallic` en piezas `Brass`/`Badge`/`Gold`) para conservar el aspecto PSX/Dreamcast sin contorno cartoon.
