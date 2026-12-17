@@ -1,12 +1,27 @@
-# Agent Skills
+<p align="center">
+  <img src="assets/logo.svg" alt="agent-skills (AGT AI &amp; Agents)" width="460">
+</p>
 
-Skills portables (estándar `SKILL.md`) y harness determinista en español para **Antigravity (T3 Code)**, **Claude Code (T3 Code / Orca)** y cualquier agente compatible con Agent Skills.
+<p align="center">
+  <strong>Skills portables (<code>SKILL.md</code>) y harness determinista en español para Antigravity (T3 Code), Claude Code y agentes compatibles.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/linea-AGT%20AI%20%26%20Agents-161715?labelColor=c6b5ff" alt="AGT AI &amp; Agents">
+  <img src="https://img.shields.io/badge/skills-9%20portables-161715?labelColor=2aa36b" alt="9 skills portables">
+  <a href="https://github.com/AlPeFe/brand">
+    <img src="https://img.shields.io/badge/brand-alpefe%20%2F%20polaper-161715?labelColor=5aa2ff" alt="Brand alpefe / polaper">
+  </a>
+</p>
+
+---
 
 ## Skills (`skills/`)
 
 | Skill | Qué hace |
 |---|---|
 | [polaper-mode](skills/polaper-mode/SKILL.md) | **Modo de trabajo** (`/polaper-mode <objetivo>`). Divide en tareas, clasifica por tamaño y tipo, delega lo paralelo, verifica con evidencia real y sigue hasta terminar. |
+| [research](skills/research/SKILL.md) | **Investigación práctica sin paywalls** (web, GitHub, Reddit, YouTube, Hacker News, registros). Enrutamiento a fuentes primarias, fallback en cascada, triangulación y protección anti *prompt injection*. |
 | [brand-guidelines](skills/brand-guidelines/SKILL.md) | Flujo ligero de **branding bajo demanda** (`brand.md` + `tokens.json`) con validador determinista (`check_brand.py`). Para la marca `alpefe` / `polaper`, la guía, los tokens y las fuentes viven en [AlPeFe/brand](https://github.com/AlPeFe/brand). |
 | [ask-when-unclear](skills/ask-when-unclear/SKILL.md) | Detecta dudas de alcance, enfoque o criterios antes de tocar código y pregunta solo lo que no se puede deducir. |
 | [decision-records](skills/decision-records/SKILL.md) | Registra decisiones técnicas o de diseño como ADR en `docs/adr/<tipología>/` con índice global. |
@@ -70,6 +85,7 @@ npx skills add AlPeFe/agent-skills -g
 | Qué quieres hacer | Cómo pedirlo |
 |---|---|
 | Arrancar una tarea en modo autónomo | `/polaper-mode <objetivo>` (en Claude Code) o "usa la skill `polaper-mode` para `<objetivo>`" |
+| Investigar tecnología, herramientas o datos externos | "usa `research` para investigar `<tema>`" (o se activa sola al pedir comparativas, verificación o investigación externa) |
 | Aplicar una marca concreta en UI o copy | `/brand-<nombre>` o "aplica `brand-<nombre>` a esta pantalla" |
 | Limpiar un texto que suena a IA | "pasa `unslop` a este texto" o `python3 ~/.agents/skills/unslop/scripts/check_slop.py <archivo.md>` |
 | Skills automáticas (`ask-when-unclear`, `visual-change-variants`, `decision-records`) | Se activan solas según la petición o desde `polaper-mode`. |
