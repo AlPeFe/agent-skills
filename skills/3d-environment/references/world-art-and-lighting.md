@@ -1,5 +1,11 @@
 # Referencia de entornos 3D: relieve arquitectónico, PBR, follaje alpha y Godot 4
 
+> Complemento técnico de [tokyo-bus-annai-2.md](tokyo-bus-annai-2.md),
+> [tokyo-city-districts.md](tokyo-city-districts.md) y
+> [city-density-and-variety.md](city-density-and-variety.md). Este documento conserva las
+> recetas validadas en el repo (piloto Sakae-machi, distrito Nagoya y prototipo Dreamcast);
+> la dirección artística y las reglas de variedad viven en las otras referencias.
+
 Parámetros validados en el **piloto de manzana de Sakae-machi** (`scripts/prep_pilot_env_textures.py`, `scripts/build_sakae_pilot_block.py`, `godot/sakae_pilot_block.tscn`) y la **avenida curva x3** (`scripts/street_3x_expansion.py`, `godot/main_street_controller.gd`).
 
 ## 1. Estándares contra el aspecto cúbico y plano

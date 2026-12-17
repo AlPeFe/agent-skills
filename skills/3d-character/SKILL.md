@@ -1,74 +1,191 @@
 ---
 name: 3d-character
-description: Usar cuando se necesite crear un personaje humano 3D low-poly semi-chibi con rostro semipoligonal realista y texturas pintadas al estilo PSX / Dreamcast (Tokyo Bus Guide, Shenmue) adaptado a Nintendo 3DS en Blender y Godot 4.
+description: >-
+  End-to-end pipeline for creating grounded, human-looking semi-chibi 3D NPCs in the
+  PSX / Dreamcast / PS2 (Tokyo Bus Annai 2, Tokyo Bus Guide, Shenmue) x Nintendo 3DS
+  style using image-generator orthographic textures, Blender 5.3 anatomical low-poly
+  sculpting, calibrated UV projection, Cycles visual QA, and Godot 4 integration. Use
+  whenever the user asks to create a new human character, crowd or NPC matching the
+  project's semi-chibi realistic-face aesthetic (point-5 canon).
 ---
 
-# Personaje humano PSX / Tokyo Bus Guide × Nintendo 3DS
+# PSX / Tokyo Bus Annai 2 × Nintendo 3DS Human Character Pipeline
 
-Pipeline reproducible para construir NPCs humanos semi-chibi (4,6 a 4,9 cabezas) con rostro semipoligonal realista y texturas pintadas ortográficas, evitando caras dibujadas con primitivas geométricas, aspecto de muñeco plástico y articulaciones de bola.
+Creates low-poly, semi-chibi (~4.6–4.9 heads tall) human NPCs with genuinely human
+semi-polygonal faces and hand-painted realistic textures — avoiding plastic dolls,
+cartoon circle faces, and ball-jointed limbs.
 
-## Requisitos
-- **Generación de texturas:** subagente `image-generator` para mapas difusos ortográficos planos.
-- **Preparación y rejillas UV:** `python3` del sistema con `Pillow` y `numpy` mediante [prep_psx3ds_textures.py](scripts/prep_psx3ds_textures.py) (el Python embebido de Blender no incluye `Pillow`).
-- **Modelado, rigging y QA visual:** Blender 5.3+ en modo `--background --python`.
-- **Fórmulas y detalles técnicos:** [anatomy-and-uv-calibration.md](references/anatomy-and-uv-calibration.md).
+## Canon & non-goals (read first)
 
-## Pasos
+- **This is the only character canon of the project (point 5):** grounded PSX/Dreamcast ×
+  Nintendo 3DS semi-chibi humans with a sculpted realistic-anime face, continuous body,
+  hand-painted textures, `DIFFUSE_BURLEY` / `DIFFUSE_LAMBERT`-style grounded shading.
+- **Deprecated and forbidden:** the old "Pokémon 3DS" cel-shading + inverted-hull ink
+  outline style (former README section 6 / `characters_bus_wait`, `npc_bus_driver`). It
+  doubles triangles (outline hull), clashes with the serious Tokyo Bus Annai 2 environment
+  and was explicitly retired in favor of point 5. Do not use `DIFFUSE_TOON`, `Solidify`
+  outlines, circle anime eyes or chibi proportions.
+- **Target setting:** Tokyo, 2005 — a Tokyo Bus Annai 2 / Toei Bus reboot. Cast, uniforms,
+  props, era details, crowd LOD and bus-scale facts live in
+  [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md).
 
-### 1. Generar las 2 texturas ortográficas planas (`image-generator`)
-Lanzar en paralelo dos peticiones a `image-generator` con iluminación difusa uniforme (sin sombras direccionales, bordes ni etiquetas):
-1. **Mapa facial frontal (`1024×1024`):** vista frontal simétrica centrada en `X = 50%`, expresión neutra calmada, rasgos humanos reales pintados al estilo Dreamcast/PS2/3DS y piel a sangre hasta los 4 bordes. Nacimiento del pelo limitado al 12% superior.
-2. **Atlas 2×2 de ropa y pelo (`1024×1024`, sin marcos):**
-   - Superior izquierda: frontal plano de la prenda superior (solapas, camisa, corbata o cremallera, botones, bolsillos, pliegues).
-   - Superior derecha: espalda plana de la misma prenda (canesú, costura central, abertura).
-   - Inferior izquierda: tejido de pantalón o falda con grano vertical y pliegues.
-   - Inferior derecha: textura continua de hebras de pelo cepillado.
+## Prerequisites & Tools
+- **Texture generation:** `image-generator` subagent (orthographic flat-lit diffuse maps).
+- **Texture slicing & calibration:** System `python3` with `Pillow` + `numpy` via
+  [prep_psx3ds_textures.py](./scripts/prep_psx3ds_textures.py) (note: Blender's embedded
+  Python does **not** include Pillow — always run texture prep with system `python3`).
+- **3D modeling, rigging & Cycles QA:** Blender 5.3+ (`--background --python`).
+- **Reference implementations:** `scripts/build_psx3ds_adult_npc.py` (male commuter base),
+  `scripts/build_psx3ds_new_cast.py` (female bob + peaked-cap bus driver variants) and
+  `scripts/build_psx3ds_city_citizens.py` (walking student/shopper/elder cast).
+- **Detailed formulas & gotchas:** [anatomy-and-uv-calibration.md](./references/anatomy-and-uv-calibration.md).
+- **Cast, uniforms, crowd LOD & 2005 Tokyo variation matrix:**
+  [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md).
 
-Revisar ambas imágenes antes de pasar al paso 2.
+---
 
-### 2. Cortar texturas, limpiar sienes y medir rejillas UV
-Ejecutar el script con `python3` del sistema:
+## Step 0 — Cast brief & anti-clone variation matrix
+
+Before generating textures, pick the archetype from
+[tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md) and define:
+
+1. **Archetype & role** (Toei driver, bus guide, salaryman, OL, student, schoolgirl,
+   shopper/housewife, ojīsan, obāsan, child, construction worker, shop clerk, koban officer…).
+2. **Variation set:** 3 face variants × 3 hair silhouettes × 3 outfit colourways × 2–3 props
+   (bag, umbrella, cap, clipboard, newspaper) × 2 body proportions within 4.6–4.9 heads.
+3. **LOD tier:** hero (2.5–5k tris, full pipeline), mid (1.2–2.5k, shared walk loop), crowd
+   card (billboard, 4–8 directions), or interior passenger (billboard/simple torso, low-fps
+   stop-motion). Tokyo Bus Guide used billboards for pedestrians/interior passengers — use
+   that budget ladder deliberately instead of making every background person a hero.
+4. **Deterministic `npc_id` seed** for choosing face/hair/outfit/prop; no two identical
+   combinations on the same screen, none within 10 m of each other, and no clones side by
+   side at a bus stop.
+5. **Era check:** 2005 Tokyo. No smartphones, modern logos or post-2005 streetwear.
+
+Record the brief in a short table (archetype, height, palette, props, LOD) and keep it next
+to the textures so QA can verify the cast against it.
+
+---
+
+## Step 1 — Generate Flat Orthographic Diffuse Textures (`image-generator`)
+
+Launch two `image-generator` subagents in parallel to create **flat, evenly lit diffuse
+albedo textures** (zero directional shadows, zero borders, zero labels):
+
+1. **Face UV Map (`1024×1024`, symmetrical straight-on frontal view):**
+   - Full-bleed edge-to-edge skin texture (NO white/black background, NO clothes/neck border).
+   - Strict horizontal symmetry centered at `X = 50%`, calm neutral human expression.
+   - Realistic East Asian / target-ethnicity human eyes, eyebrows, nose bridge/nostrils,
+     natural lips, subtle cheek warmth, and painted PSX/Dreamcast/3DS game-texture grain.
+   - Hairline confined to top ~12% edge so side cheeks remain clean warm skin.
+2. **Outfit & Hair 2×2 UV Atlas (`1024×1024`, borderless 2×2 grid):**
+   - **Top-Left (`512×512`):** Straight-on flat front of upper garment (collar, lapels, shirt,
+     tie/zipper, buttons, pockets, woven fabric grain & painted folds).
+   - **Top-Right (`512×512`):** Matching straight-on flat back of upper garment (shoulder yoke,
+     center seam, vent, folds).
+   - **Bottom-Left (`512×512`):** Trouser/skirt fabric with vertical grain and realistic creases.
+   - **Bottom-Right (`512×512`):** Seamless vertical brushed hair strands matching the character.
+
+Inspect both generated images with `read_file` before proceeding.
+
+---
+
+## Step 2 — Slice Textures, Clean Temple Margins & Calibrate UVs
+
+Run the helper script with system `python3` to prepare power-of-two game textures (`512×512`
+and `256×256`), clean dark side-hair margins from the face edges, extract seamless sleeve/skin
+swatches, and output 10%-step calibration grids:
 
 ```bash
-python3 skills/3d-character/scripts/prep_psx3ds_textures.py \
-  --face "<ruta_cara>" \
-  --atlas "<ruta_atlas_2x2>" \
-  --out-dir "assets/<carpeta_npc>/textures" \
-  --debug-dir "/tmp/<npc>_grids"
+python3 .agents/skills/3d-character/scripts/prep_psx3ds_textures.py \
+  --face "<generated_face_path>" \
+  --atlas "<generated_atlas_path>" \
+  --out-dir "assets/<npc_folder>/textures" \
+  --debug-dir "/tmp/<npc_name>_grids"
 ```
 
-El script convierte a PNG potencia de dos (`512×512` y `256×256`), limpia los márgenes laterales de la cara para evitar manchas oscuras delante de las orejas, extrae una manga sin costuras desde el panel limpio de la espalda, genera el mapa de piel con sombra suave bajo la barbilla y guarda rejillas verdes al 10%.
+Then inspect `/tmp/<npc_name>_grids/face_grid.png` and `jacket_grid.png` with `read_file`
+to record the exact percentage coordinates (`v = 1.0 - y_pct / 100`) for:
+- **Face:** Hairline, eyebrows, eye pupils (`u_L/R`, `v_eye`), nose bridge/tip/nostrils,
+  upper/lower lips, chin tip, and outer cheek edge `du`.
+- **Torso front/back:** Armpit-to-armpit `u` crop range (typically `[0.13, 0.87]`) so sleeve
+  edges in the atlas never bleed onto the torso.
 
-Inspeccionar `face_grid.png` y `jacket_grid.png` para anotar las coordenadas exactas (`v = 1.0 - y_pct / 100`) de cejas, pupilas, nariz, labios, barbilla y ancho útil del torso (habitualmente `u` en `[0.13, 0.87]`).
+---
 
-### 3. Modelar cabeza anatómica y cuerpo semi-chibi en Blender
-Aplicar las proporciones y fórmulas de [anatomy-and-uv-calibration.md](references/anatomy-and-uv-calibration.md):
-1. **Proporción semi-chibi 3DS:** 4,6 a 4,9 cabezas (adulto de `1,68 m`, cabeza `rx=0.112`, `ry=0.128`, `rz=0.146`) para que el rostro sea legible en cámara de juego manteniendo un cuerpo humano creíble.
-2. **Cabeza esculpida por hitos UV (nunca una esfera lisa):** esculpir arco supraciliar, cuencas oculares hundidas con leve volumen ocular, puente y aletas nasales en 3D, pómulos, labios, mentón y ángulo mandibular en los `(u, v)` medidos. Usar mezcla UV continua más allá de ±90° hacia la piel lateral para eliminar cualquier costura en la mejilla.
-3. **Orejas 3D, sienes y pelo sin costuras:** colocar orejas esculpidas entre ceja y base nasal. Usar `tex.extension = "REPEAT"` en el material del pelo cuando `uv_scale[0] > 1.0` (nunca `EXTEND`, que estira píxeles horizontalmente), mantener holgura lateral `vol_x >= 1.11` sobre el ancho craneal (`1.08`) para cubrir sienes y patillas bajo gorras sin recortes, y hundir ligeramente la raíz de los flequillos dentro del casco (`sc = 1.01 -> 1.08`).
-4. **Cuerpo continuo sin bolas de unión:**
-   - Añadir ambos materiales (`mat_front` y `mat_back`) a `mesh.materials` antes de asignar `poly.material_index = 1` a las caras traseras.
-   - Bajar y meter ligeramente la raíz del hombro para una caída natural sin escalón.
-   - Construir brazos con 3 bucles en codo, puños de camisa, manos esculpidas con solape profundo en muñeca, pantalones continuos con 3 bucles en rodilla y calzado plano en `Z = 0.0`.
-5. **Rigging y exportación:** asignar `Head`, `Ear_*` y `Hair*` con peso rígido `1.0` al hueso `Head`. Aplicar `ARMATURE_AUTO` al cuerpo y limpiar pesos cruzados usando comprobación exacta de sufijo (`endswith("_L") or "_L_" in name`, nunca `"_L" in name`); nombrar cualquier accesorio de manga con `_Sleeve_` (`*_Sleeve_Armband_L`, `*_Sleeve_CuffJade_R`) para que quede aislado al brazo correcto. Añadir pose contrapposto suave, animación en bucle `Idle_Stand` y exportar `.glb` (`export_yup=True`) y `.blend`.
+## Step 3 — Build Sculpted Anatomical Head & Semi-Chibi Body in Blender
 
-### 4. QA visual obligatorio en Cycles
-Renderizar y revisar visualmente dos hojas en Cycles (`AgX`, luz clave + relleno + contra):
-1. **Turnaround completo de 4 vistas:** frente, 3/4, perfil y espalda.
-2. **Primer plano facial de 3 ángulos:** frente, 3/4 y perfil.
+Use `scripts/build_psx3ds_adult_npc.py` as the base template and adapt proportions,
+textures, clothing details, and pose. Follow every rule in
+[anatomy-and-uv-calibration.md](./references/anatomy-and-uv-calibration.md):
 
-No pasar a Godot hasta confirmar todos los puntos:
-- El rostro parece humano en frente, 3/4 y perfil (ojos en cuencas, nariz 3D, frente proporcionada, transición limpia al cuello).
-- Sin líneas de costura UV ni manchas oscuras en la sien delante de las orejas.
-- Orejas 3D visibles, hebras de pelo verticales en 360° (sin estiramiento horizontal por `EXTEND`), raíces de flequillo limpias, y sienes/nuca cubiertas suavemente (también bajo gorras).
-- La espalda de la prenda muestra la textura trasera real, no el frontal repetido.
-- Hombros suaves sin escalones, cero uniones de bola, sin bandas en las mangas y pies apoyados planos en `Z = 0.0`.
+1. **Semi-chibi 3DS Proportions:** ~4.6–4.9 heads tall (adult ~`1.68 m`, head `rx=0.112`,
+   `ry=0.128`, `rz=0.146`) so the realistic face reads clearly on handheld/overworld cameras
+   while keeping a natural human body.
+2. **Anatomical Head Sculpt (NEVER a plain sphere):**
+   - Sculpt supraorbital brow ridge, recessed orbital eye sockets + subtle eyeball mound,
+     3D protruding nasal bridge/tip/nostril alae, zygomatic cheekbones, mouth muzzle/lips,
+     chin mound, and gonial jaw taper **at the exact measured `(u, v)` coordinates**.
+   - Use **continuous seam-free UV blending** past `±90°` into lower cheek skin (never an
+     abrupt `if/else` jump across adjacent quads).
+   - Add 3D sculpted ears aligned between brow and nose base, sculpt hair with `tex.extension = "REPEAT"`
+     (NEVER `EXTEND` when `uv_scale[0] > 1.0`), keep temple shell clearance `vol_x >= 1.11` over the
+     `1.08` skull width, and tuck bang roots slightly inside the hair shell (`sc = 1.01 -> 1.08`).
+3. **Unified Continuous Body (ZERO Ball Joints):**
+   - Assign **both** `mat_front` and `mat_back` slots to the torso `Mesh` *before* writing
+     `poly.material_index = 1` on back faces (otherwise Blender clamps slot indices to 0).
+   - Tuck sleeve roots smoothly inside the torso shoulder slope (`z_shoulder - 0.036*h`,
+     tapered root radius) so shoulders fall naturally with zero square step.
+   - Loft continuous arms (3 elbow loops, shirt cuffs, sculpted hands with deep wrist overlap)
+     and continuous trousers (3 knee loops) over flat-seated footwear (`Z = 0.0`).
+4. **Rigging & Weight Isolation:**
+   - Bind `Head`, `Ear_*`, and `Hair*` rigidly (`1.0` weight) to the `Head` bone so facial
+     geometry never warps.
+   - Use `ARMATURE_AUTO` on body meshes, strip cross-bleed weights (e.g., remove arm bones
+     from torso/pelvis; name sleeve accessories with `_Sleeve_` so arm isolation catches them;
+     check exact suffixes `endswith("_L") or "_L_" in name`, NEVER `"_L" in name` which falsely
+     matches `_LegSkin_R`), normalize, and smooth.
+   - Pose with subtle natural contrapposto and keyframe a looping `Idle_Stand` animation.
+5. **Export:** Save both `.glb` (`export_yup=True`, `export_skins=True`,
+   `export_animations=True`) and editable `.blend`.
 
-### 5. Integración y validación en Godot 4
-1. Instanciar el `.glb` en la escena `.tscn`.
-2. Mantener sombreado semirrealista (`DIFFUSE_BURLEY`, conservando `metallic` en piezas metálicas como `Brass`/`Badge` y `metallic = 0.0` en tela/piel) en materiales con prefijo `PSX3DS_` para evitar que controladores de escena los sobreescriban con toon plano.
-3. Importar recursos nuevos y validar arranque sin errores ni advertencias:
+---
+
+## Step 4 — Mandatory Multi-Angle Visual QA
+
+In the same Blender run, render two Cycles AgX studio QA sheets (neutral gray backdrop,
+3-point Key/Fill/Rim area lights) and inspect **both** with `read_file`:
+1. **4-View Full-Body Turnaround** (`Front`, `3/4`, `Profile`, `Back`).
+2. **Tight 3-Angle Face Portrait** (`Front`, `3/4`, `Profile`).
+
+Verify every item before moving to Godot (fix and re-render if any check fails):
+- [ ] Face reads unmistakably human from Front, 3/4, **and** Profile (eyes in sockets,
+      3D nose relief, natural forehead height, soft jaw-to-neck transition).
+- [ ] Zero UV seam line on cheeks/jaw and zero dark temple smear in front of ears.
+- [ ] 3D ears cleanly visible, hair strands flow vertically 360° (no `EXTEND` horizontal smear),
+      bang roots blend cleanly into the crown, and temples/nape sit smoothly over the skull (and under any cap).
+- [ ] Back of jacket/garment displays the back texture (yoke/seam), not a mirrored front.
+- [ ] Zero shoulder steps, zero ball joints, zero sleeve striping, zero wrist/ankle gaps.
+- [ ] Both shoes sit dead flat on `Z = 0.0`.
+
+---
+
+## Step 5 — Godot 4 Integration & Headless Validation
+
+1. Reference the `.glb` in the target `.tscn` scene (e.g., `godot/nagoya_district.tscn` or
+   the Tokyo Bus Annai 2 scene). Place hero/mid/crowd tiers according to
+   [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md) §3: hero within
+   25 m, crowd billboards beyond, interior passengers in low-fps stop-motion.
+2. Keep grounded semi-realistic shading (`DIFFUSE_BURLEY`, preserving `metallic` on brass/badge
+   accents and `metallic = 0.0` on cloth/skin) on materials prefixed with `PSX3DS_` so scene
+   controllers do not overwrite them with flat `DIFFUSE_TOON`.
+3. Import new `.glb` resources and verify zero load/script errors in headless Godot:
    ```bash
-   godot --headless --import --path "<raiz_proyecto>"
-   godot --headless --quit-after 2 --path "<raiz_proyecto>"
+   godot --headless --import --path "<project_root>"
+   godot --headless --quit-after 2 --path "<project_root>"
    ```
+4. Optionally render an in-street Cycles preview next to existing props/vehicles to verify
+   scale, grounding, and palette harmony before committing.
+5. Run the cast QA in [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md) §6
+   (no cel shading, no clones within 10 m, 2005 Tokyo wardrobe, Toei crew details, crowd
+   card alpha, bus scale) before closing the task.
