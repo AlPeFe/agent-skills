@@ -167,21 +167,42 @@ Usar `city-density-and-variety.md` §2–§3:
   izquierda y librea Toei si es el reboot.
 - **Módulos con frente `-Y` local**: `rot_z = +pi/2` mira a `+X` (Este), `-pi/2` a `-X`
   (Oeste); comprobar en render que muros y portones miran a la calzada.
+- **Locales a pie de calle con profundidad física 3D (NUNCA pegatinas planas)**:
+  - Todo escaparate/comercio de planta baja (Yaoya, barbería, Konbini, soba, farmacia) se modela en
+    Blender como un **hueco físico real de 1,6–2,3 m de profundidad** (muro trasero, suelo, techo con
+    tubos fluorescentes emisivos y mobiliario 3D interior: estanterías, revistero, mostrador/caja,
+    silla+espejo, barra+taburetes, *noren* índigo 3D) cerrado por delante con marcos 3D de aluminio/madera
+    y cristal semitransparente (`TK_ShopGlass`, `alpha ≈ 0,26`, `TRANSPARENCY_ALPHA` + `CULL_DISABLED`).
+  - Las ventanas superiores usan marcos perimetrales de **4 barras + parteluz** (`add_framed_window`),
+    NUNCA un bloque sólido detrás o delante del cristal.
+- **Vehículos héroe 3D esculpidos en Blender (NUNCA cubos planos con textura)**:
+  - El autobús protagonista (Toei Non-Step / Hino Blue Ribbon II / Isuzu Erga) lleva carrocería biselada
+    con techo curvado, cristales tintados reales (`alpha ≈ 0,42`) dejando ver la **cabina 3D interior**
+    (salpicadero, volante, máquina de tarifas `運賃箱`, asientos azules y barras naranjas), faros/intermitentes
+    3D, escudo Ginkgo plateado 3D, brazos tubulares blancos de retrovisores dobles, A/C aerodinámico,
+    pasos de rueda retranqueados con aletines curvos de goma sobre llantas profundas con 8 tuercas y
+    librea `1024×1024` **no espejada** (lateral izq/der, frontal y trasera independientes) con suciedad baja.
+- **Desgaste urbano y acentos neón (que la ciudad NO parezca recién estrenada)**:
+  - Bandas de mugre húmeda/aceite junto a los bordillos (`TK_GutterGrime`) y mancha de aceite en la
+    dársena de parada de bus; tapas de alcantarilla de fundición texturizadas a ras de asfalto;
+    rótulos verticales/horizontales kanji retroiluminados (`emit 0,5–1,1`) que respiran vida urbana.
 - **Fachadas traseras y horizontes**: ventanas retranqueadas también atrás, bloques
   secundarios en los extremos, anillo de skyline; ninguna cámara 3/4 debe ver vacío.
 
 ### 6. Integración en Godot 4 (`gl_compatibility`) y QA
 1. `vertex_color_use_as_albedo = true` en materiales de entorno (salvo emisivos/transparentes);
-   follaje `TRANSPARENCY_ALPHA_SCISSOR` 0,42 + `CULL_DISABLED`; `PanoramaSkyMaterial` + AgX +
-   PSSM 4 cascadas; `DIFFUSE_BURLEY` (y `metallic` en latón) en personajes `PSX3DS_*`.
-2. Presupuesto: ≤ 15 draw calls/manzana, ≤ 8.000 tris/manzana, texturas PoT; usar LOD/billboard
-   para multitud y edificios de fondo.
+   follaje `TRANSPARENCY_ALPHA_SCISSOR` 0,42 + `CULL_DISABLED`; cristales de escaparates y bus
+   (`ShopGlass`, `TintedGlass`, `ShelterGlass`) en `TRANSPARENCY_ALPHA` + `CULL_DISABLED`;
+   `PanoramaSkyMaterial` + AgX + PSSM 4 cascadas; `DIFFUSE_BURLEY` (y `metallic` en latón) en
+   personajes `PSX3DS_*`.
+2. Presupuesto: ≤ 15 draw calls/manzana, ≤ 8.000–16.000 tris/manzana hero con interiores 3D, texturas PoT;
+   usar LOD/billboard para multitud y edificios de fondo.
 3. Validar headless sin errores ni warnings:
    ```bash
    godot --headless --import --path "<raiz_proyecto>"
    godot --headless --quit-after 2 --path "<raiz_proyecto>" res://godot/<escena>.tscn
    ```
-4. Revisar 3 ángulos + cabina del bus; pasar el **checklist de variedad** de
+4. Revisar 4 ángulos de calle/bloque/cabina + **plano héroe 3/4 del bus**; pasar el **checklist de variedad** de
    `city-density-and-variety.md` §6 y el de `tokyo-bus-annai-2.md` §5.3.
 5. Si la escena es nocturna, comprobar 3 estados de ventana y emisivos (rótulos, faros,
    semáforos, vending, farolas) sin saturar.
@@ -192,8 +213,14 @@ Usar `city-density-and-variety.md` §2–§3:
 
 ## Errores que ya nos costaron un PR (no repetir)
 
-- Poner el cristal de puertas/escaparates en el plano del muro → oclusión total; corregido en
-  `bbeaa38` y documentado arriba.
+- Poner el cristal de puertas/escaparates en el plano del muro o taparlo con un marco sólido → oclusión total;
+  usar siempre locales retranqueados 3D y marcos perimetrales de 4 barras (`add_framed_window`).
+- Texturas planas pegadas en escaparates o buses cúbicos → mata el volumen; modelar interiores 3D reales y
+  carrocerías biseladas con cabina visible en Blender.
+- UV espejada en frontal/trasera/laterales del bus → verificar orientación por cara (`-X` mira izq=+Y,
+  `+X` mira izq=-Y) y revisar siempre un render 3/4 frontal + trasero antes de dar el bus por bueno.
+- Cajas de paso de rueda sobresaliendo por fuera de `±HY` → tapaban las llantas; el fondo del paso de rueda
+  va retranqueado detrás del neumático con un aletín curvo exterior.
 - Asfalto con grietas repetitivas → parecía papel pintado; sustituido por grano mineral y
   desgaste longitudinal 1D (`clean_nagoya_asphalt.py`).
 - Fachadas de un solo color o baldosas con ruido RGB → verde/violeta; usar luminancia +
