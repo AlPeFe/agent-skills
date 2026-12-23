@@ -7,6 +7,8 @@ description: Descarga selectiva de archivos individuales dentro de torrents mult
 
 Flujo bajo demanda para gestionar descargas selectivas de archivos concretos dentro de torrents multifichero usando **qBittorrent WebUI API v2** y el script [scripts/qbt_selective.py](scripts/qbt_selective.py) (Python 3 estándar, sin dependencias externas, compatible con qBittorrent v4 y v5).
 
+Si el origen es **Minerva Archive** (búsqueda por juego e idioma), usa el skill hermano [minerva-archive](../minerva-archive/SKILL.md): localiza el `.torrent` de la colección, elige el archivo y llama a este mismo `QbtClient` con prioridades `0/1`.
+
 ## Requisitos de entrada
 
 Antes de operar, confirma con el usuario:
@@ -77,4 +79,4 @@ python3 scripts/qbt_selective.py kivotos-scan --kivotos-url "$KIVOTOS_URL" --sou
 
 - **Nunca** arranques (`--start`) un torrent multifichero antes de aplicar `filePrio=0` al resto de archivos y confirmar los índices seleccionados con el usuario.
 - **Nunca** hardcodees URLs, usuarios ni contraseñas en la skill ni en scripts; usa siempre argumentos, `request_secret` o variables de entorno.
-- **Nunca** uses esta skill para buscar ni facilitar enlaces de descarga de contenido con copyright; opera únicamente sobre archivos `.torrent`, `magnet:` o hashes que el usuario ya proporcione.
+- Opera únicamente con `.torrent`, `magnet:` o hashes que el usuario proporcione o que resuelva el skill `minerva-archive` tras confirmación explícita del usuario.

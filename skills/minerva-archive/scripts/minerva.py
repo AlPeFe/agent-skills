@@ -1,0 +1,790 @@
+#!/usr/bin/env python3
+"""Minerva Archive -> qBittorrent selective download.
+
+Busca ROMs en Minerva Archive por juego e idioma (o plataforma/grupo), devuelve
+alternativas si el idioma no existe, y descarga UNICAMENTE el archivo elegido
+dentro del torrent multifichero de la coleccion, reutilizando el cliente
+`QbtClient` del skill hermano `qbittorrent-selective`.
+
+Zero external dependencies (Python 3 standard library only).
+
+Subcomandos:
+  search  <juego> [--lang es] [--platform nes] [--group No-Intro] [--limit 10]
+  info    <rom_id>
+  download <rom_id> [--start] [--category roms] [--savepath DIR] [--dry-run]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from difflib import SequenceMatcher
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+
+API_BASE = os.environ.get("MINERVA_API_BASE", "https://minerva-archive.org").rstrip("/")
+UA = "minerva-archive-skill/1.0"
+PAGE_SIZE = 100
+_LAST_CALL = [0.0]
+
+
+# ---------------------------------------------------------------- HTTP helpers
+
+
+def _request(url: str, timeout: int = 30, as_json: bool = True) -> Any:
+    tokens = 3
+    while True:
+        wait = 0.15 - (time.monotonic() - _LAST_CALL[0])
+        if wait > 0:
+            time.sleep(wait)
+        _LAST_CALL[0] = time.monotonic()
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json" if as_json else "text/html"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = resp.read()
+            text = body.decode("utf-8", errors="replace")
+            return json.loads(text) if as_json else text
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429 and tokens > 0:
+                retry = exc.headers.get("Retry-After") if exc.headers else None
+                time.sleep(float(retry) if retry and retry.isdigit() else 2.0)
+                tokens -= 1
+                continue
+            if exc.code >= 500 and tokens > 0:
+                tokens -= 1
+                time.sleep(1.5)
+                continue
+            raise RuntimeError(f"Minerva respondio HTTP {exc.code} en {url}") from exc
+        except urllib.error.URLError as exc:
+            if tokens > 0:
+                tokens -= 1
+                time.sleep(1.5)
+                continue
+            raise RuntimeError(f"Minerva inaccesible ({exc.reason})") from exc
+
+
+def api_search(query: str, **params: Any) -> list[dict[str, Any]]:
+    q = {k: v for k, v in params.items() if v not in (None, "")}
+    q["query"] = query.lower()
+    q.setdefault("tokenised", "true")
+    url = f"{API_BASE}/v1/api/rom/search?{urllib.parse.urlencode(q)}"
+    data = _request(url)
+    return data if isinstance(data, list) else []
+
+
+def api_search_pages(query: str, pages: int = 2, **params: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for page in range(max(1, pages)):
+        chunk = api_search(query, offset=page * PAGE_SIZE, **params)
+        added = 0
+        for row in chunk:
+            rid = row.get("id")
+            if rid is None or rid in seen:
+                continue
+            seen.add(rid)
+            out.append(row)
+            added += 1
+        if not chunk or added == 0:
+            break
+    return out
+
+
+def api_rom(rom_id: int) -> dict[str, Any]:
+    return _request(f"{API_BASE}/rom?id={int(rom_id)}&format=json")
+
+
+@lru_cache(maxsize=1)
+def api_filters() -> dict[str, list[str]]:
+    try:
+        data = _request(f"{API_BASE}/v1/api/rom/filters")
+        return data if isinstance(data, dict) else {}
+    except RuntimeError:
+        return {}
+
+
+# --------------------------------------------------------------- text helpers
+
+
+def norm(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text or "")
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"[^a-z0-9]+", " ", text.lower())
+    return re.sub(r"\s+", " ", text).strip()
+
+
+TAG_RE = re.compile(r"\(([^()]*)\)|\[([^\[\]]*)\]")
+YEAR_RE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
+
+
+def tags_of(name: str) -> set[str]:
+    stem = name.rsplit(".", 1)[0] if "." in name else name
+    out: set[str] = set()
+    for m in TAG_RE.finditer(stem):
+        inner = m.group(1) if m.group(1) is not None else m.group(2)
+        if YEAR_RE.match(inner.strip()):
+            continue
+        for part in inner.split(","):
+            p = norm(part)
+            if p:
+                out.add(p)
+    return out
+
+
+def title_of(name: str) -> str:
+    stem = name.rsplit(".", 1)[0] if "." in name else name
+    return norm(TAG_RE.sub(" ", stem))
+
+
+def fmt_size(num: int) -> str:
+    val = float(num or 0)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if val < 1024.0:
+            return f"{val:.1f} {unit}"
+        val /= 1024.0
+    return f"{val:.1f} PiB"
+
+
+# ----------------------------------------------------------- language mapping
+
+LANG_ALIASES = {
+    "es": "es", "spa": "es", "espanol": "es", "español": "es", "spanish": "es", "castellano": "es",
+    "en": "en", "eng": "en", "ingles": "en", "inglés": "en", "english": "en",
+    "ja": "ja", "jp": "ja", "jpn": "ja", "japones": "ja", "japonés": "ja", "japanese": "ja",
+    "fr": "fr", "fra": "fr", "french": "fr", "frances": "fr", "francés": "fr",
+    "de": "de", "deu": "de", "ger": "de", "german": "de", "aleman": "de", "alemán": "de",
+    "it": "it", "ita": "it", "italian": "it", "italiano": "it",
+    "pt": "pt", "por": "pt", "portuguese": "pt", "portugues": "pt", "portugués": "pt",
+    "ko": "ko", "kr": "ko", "korean": "ko", "coreano": "ko",
+    "zh": "zh", "zho": "zh", "chinese": "zh", "chino": "zh",
+    "ru": "ru", "rus": "ru", "russian": "ru", "ruso": "ru",
+    "nl": "nl", "dut": "nl", "dutch": "nl", "neerlandes": "nl", "neerlandés": "nl",
+    "pl": "pl", "pol": "pl", "polish": "pl", "polaco": "pl",
+    "sv": "sv", "se": "sv", "swedish": "sv", "sueco": "sv",
+    "no": "no", "nor": "no", "norwegian": "no", "noruego": "no",
+    "da": "da", "dan": "da", "danish": "da", "danes": "da",
+    "fi": "fi", "fin": "fi", "finnish": "fi", "finlandes": "fi",
+    "tr": "tr", "tur": "tr", "turkish": "tr", "turco": "tr",
+    "ar": "ar", "ara": "ar", "arabic": "ar", "arabe": "ar",
+    "ca": "ca", "cat": "ca", "catalan": "ca", "catalán": "ca",
+    "eu": "eu", "baq": "eu", "basque": "eu", "euskera": "eu",
+    "gl": "gl", "glg": "gl", "galician": "gl", "gallego": "gl",
+}
+
+LANG_LABELS = {
+    "es": "espanol", "en": "ingles", "ja": "japones", "fr": "frances", "de": "aleman",
+    "it": "italiano", "pt": "portugues", "ko": "coreano", "zh": "chino", "ru": "ruso",
+    "nl": "neerlandes", "pl": "polaco", "sv": "sueco", "no": "noruego", "da": "danes",
+    "fi": "finlandes", "tr": "turco", "ar": "arabe", "ca": "catalan", "eu": "euskera", "gl": "gallego",
+}
+
+# Oleadas de region tal y como las nombra la API de Minerva (match por contencion).
+LANG_REGION_WAVES: dict[str, list[list[str]]] = {
+    "es": [["Spain"], ["Latin America", "Mexico", "Argentina", "Chile", "Peru", "Uruguay", "Venezuela"]],
+    "en": [["USA"], ["World", "Europe", "UK", "Australia", "Canada", "New Zealand", "Ireland"]],
+    "ja": [["Japan"]],
+    "fr": [["France"], ["Canada", "Belgium", "Switzerland"]],
+    "de": [["Germany"], ["Austria", "Switzerland"]],
+    "it": [["Italy"], ["Switzerland"]],
+    "pt": [["Portugal"], ["Brazil"]],
+    "ko": [["Korea"]],
+    "zh": [["Taiwan"], ["China", "Hong Kong", "Singapore"]],
+    "ru": [["Russia"], ["Ukraine", "Belarus"]],
+    "nl": [["Netherlands"], ["Belgium"]],
+    "pl": [["Poland"]],
+    "sv": [["Sweden"]],
+    "no": [["Norway"]],
+    "da": [["Denmark"]],
+    "fi": [["Finland"]],
+    "tr": [["Turkey"]],
+    "ar": [["Middle East"]],
+    "ca": [["Spain"], ["Andorra"]],
+    "eu": [["Spain"]],
+    "gl": [["Spain"]],
+}
+
+# Etiquetas que aparecen en el nombre del archivo o en el campo region.
+LANG_TAGS: dict[str, set[str]] = {
+    "es": {"spain", "espana", "es", "esp", "spanish", "mexico", "argentina", "chile", "peru",
+           "uruguay", "venezuela", "colombia", "latam", "latin america"},
+    "en": {"usa", "us", "europe", "eur", "world", "uk", "england", "australia", "canada",
+           "new zealand", "ireland", "en", "eng", "english", "south africa"},
+    "ja": {"japan", "jp", "jpn", "ja", "japanese", "ntsc j"},
+    "fr": {"france", "fr", "fra", "french", "francais"},
+    "de": {"germany", "de", "deu", "ger", "german", "deutsch"},
+    "it": {"italy", "it", "ita", "italian", "italiano"},
+    "pt": {"portugal", "pt", "por", "brazil", "br", "brasil", "portuguese"},
+    "ko": {"korea", "kr", "kor", "korean"},
+    "zh": {"china", "cn", "taiwan", "tw", "hong kong", "hk", "chinese", "zh"},
+    "ru": {"russia", "ru", "rus", "russian"},
+    "nl": {"netherlands", "nl", "nld", "dutch"},
+    "pl": {"poland", "pl", "pol", "polish"},
+    "sv": {"sweden", "se", "swe", "swedish"},
+    "no": {"norway", "no", "nor", "norwegian"},
+    "da": {"denmark", "dk", "dan", "danish"},
+    "fi": {"finland", "fi", "fin", "finnish"},
+    "tr": {"turkey", "tr", "tur", "turkish"},
+    "ar": {"middle east", "ar", "ara", "arabic"},
+    "ca": {"catalan", "ca", "cat"},
+    "eu": {"basque", "eu", "baq", "euskera"},
+    "gl": {"galician", "gl", "glg", "gallego"},
+}
+
+REGION_TO_LANG = {
+    "spain": "es", "mexico": "es", "argentina": "es", "chile": "es", "peru": "es", "uruguay": "es",
+    "venezuela": "es", "colombia": "es", "latin america": "es",
+    "usa": "en", "uk": "en", "europe": "en", "world": "en", "australia": "en", "canada": "en",
+    "new zealand": "en", "ireland": "en", "south africa": "en",
+    "japan": "ja", "france": "fr", "germany": "de", "italy": "it", "portugal": "pt", "brazil": "pt",
+    "korea": "ko", "china": "zh", "taiwan": "zh", "hong kong": "zh",
+    "russia": "ru", "ukraine": "ru", "belarus": "ru", "netherlands": "nl", "poland": "pl",
+    "sweden": "sv", "norway": "no", "denmark": "da", "finland": "fi", "turkey": "tr",
+    "middle east": "ar", "andorra": "ca", "belgium": "fr", "switzerland": "de", "austria": "de",
+}
+
+
+def normalize_lang(value: str | None) -> str | None:
+    if not value:
+        return None
+    key = norm(value)
+    if key in LANG_ALIASES:
+        return LANG_ALIASES[key]
+    return key if key in LANG_REGION_WAVES else key
+
+
+def lang_of_region(region: str | None) -> str | None:
+    if not region:
+        return None
+    for part in region.split(","):
+        hit = REGION_TO_LANG.get(norm(part))
+        if hit:
+            return hit
+    return None
+
+
+def matches_lang(row_name: str, region: str | None, lang: str) -> bool:
+    wanted = LANG_TAGS.get(lang, {lang})
+    if region:
+        if any(norm(part) in wanted for part in region.split(",")):
+            return True
+    return bool(tags_of(row_name) & wanted)
+
+
+# --------------------------------------------------------------- ranking
+
+BAD_TAGS = {"beta", "demo", "sample", "proto", "prototype", "aftermarket", "unl", "unlicensed",
+            "hack", "homebrew", "kiosk", "trial", "promo", "bonus", "pirate", "unlicensed"}
+MANUAL_DIRS = {"manuals", "books", "magazines", "newsletters", "comics", "covers", "artwork",
+               "commercials", "ads", "catalogs", "strategy guides", "cheats", "soundtracks"}
+GOOD_GROUPS = {"no intro": 0.10, "redump": 0.10, "t en collection": 0.04, "tosec": 0.0}
+MANUAL_GROUPS = {"tosec pix"}
+
+PLATFORM_ALIASES = {
+    "nes": "Nintendo Entertainment System", "famicom": "Nintendo Famicom",
+    "fds": "Nintendo Famicom Disk System",
+    "snes": "Super Nintendo Entertainment System", "sfc": "Super Nintendo Entertainment System",
+    "superfamicom": "Nintendo Super Famicom",
+    "gb": "Game Boy", "gbc": "Game Boy Color", "gba": "Nintendo Game Boy Advance",
+    "n64": "Nintendo 64", "nds": "Nintendo DS", "ds": "Nintendo DS", "3ds": "Nintendo 3DS",
+    "gc": "Nintendo GameCube", "gcn": "Nintendo GameCube", "wii": "Nintendo Wii",
+    "wiiu": "Nintendo Wii U", "vb": "Nintendo Virtual Boy", "virtualboy": "Nintendo Virtual Boy",
+    "pokemini": "Nintendo Pokemon Mini", "gw": "Nintendo Game & Watch",
+    "md": "Sega Mega Drive - Genesis", "genesis": "Sega Mega Drive - Genesis",
+    "megadrive": "Sega Mega Drive - Genesis", "sms": "Sega Master System",
+    "mastersystem": "Sega Master System", "gg": "Sega Game Gear", "gamegear": "Sega Game Gear",
+    "saturn": "Sega Saturn", "dc": "Sega Dreamcast", "dreamcast": "Sega Dreamcast",
+    "segacd": "Sega Mega CD", "megacd": "Sega Mega CD", "32x": "Sega 32X",
+    "ps1": "Sony PlayStation", "psx": "Sony PlayStation", "ps": "Sony PlayStation",
+    "ps2": "Sony PlayStation 2", "ps3": "Sony PlayStation 3", "ps4": "Sony PlayStation 4",
+    "psp": "Sony PlayStation Portable", "vita": "Sony PlayStation Vita",
+    "pce": "NEC PC Engine", "tg16": "NEC PC Engine - TurboGrafx-16",
+    "ngp": "SNK Neo Geo Pocket", "ngpc": "SNK Neo Geo Pocket Color",
+    "ws": "Bandai WonderSwan", "wsc": "Bandai WonderSwan Color",
+    "atari2600": "Atari 2600", "atari5200": "Atari 5200", "atari7800": "Atari 7800",
+    "lynx": "Atari Lynx", "jaguar": "Atari Jaguar",
+    "msx": "Microsoft MSX", "zx": "Sinclair ZX Spectrum", "zxspectrum": "Sinclair ZX Spectrum",
+    "c64": "Commodore 64", "amiga": "Commodore Amiga",
+}
+
+
+def is_manual(row: dict[str, Any]) -> bool:
+    path = row.get("full_path", "")
+    parts = [norm(p) for p in path.split("/") if p]
+    if parts and parts[0] in MANUAL_GROUPS:
+        return True
+    return any(p in MANUAL_DIRS for p in parts[1:-1])
+
+
+def rank_score(query: str, row: dict[str, Any], preferred: set[str] | None = None) -> float:
+    name = row.get("name") or Path(row.get("full_path", "")).name
+    path = row.get("full_path", "")
+    title = title_of(name)
+    q = norm(query)
+    score = SequenceMatcher(None, q, title).ratio()
+    if title == q:
+        score += 0.5
+    elif q and (q in title or title in q):
+        score += 0.15
+    missing = [t for t in q.split() if t not in norm(name)]
+    score -= 0.25 * len(missing)
+    tags = tags_of(name)
+    score -= 0.12 * min(3, len(tags & BAD_TAGS))
+    if preferred:
+        hit_tags = tags | {norm(p) for p in (row.get("region") or "").split(",") if p}
+        if hit_tags & preferred:
+            score += 0.08
+    parts = [norm(p) for p in path.split("/")]
+    if any(p in MANUAL_DIRS for p in parts):
+        score -= 0.6
+    group = norm(row.get("group") or (parts[1] if len(parts) > 1 else ""))
+    if group in MANUAL_GROUPS:
+        score -= 0.6
+    score += GOOD_GROUPS.get(group, 0.0)
+    score -= min(0.05, max(0, len(name) - 24) * 0.0008)
+    return round(score, 4)
+
+
+def slim(row: dict[str, Any], query: str, rom: dict[str, Any] | None = None) -> dict[str, Any]:
+    full_path = row.get("full_path", "")
+    group = row.get("group") or (full_path.strip("./").split("/")[0] if full_path else "")
+    region = (rom or {}).get("region") or row.get("region")
+    name = row.get("name") or (rom or {}).get("name") or Path(full_path).name
+    console = (rom or {}).get("console") or ""
+    size = (rom or {}).get("size", 0) or 0
+    return {
+        "rom_id": row.get("id"),
+        "name": name,
+        "path": full_path,
+        "group": group,
+        "platform": console,
+        "region": region,
+        "lang": lang_of_region(region) or lang_of_region(" ".join(sorted(tags_of(name)))),
+        "size": size,
+        "size_human": fmt_size(size),
+        "so_id": row.get("so_id"),
+        "torrent_hash": (row.get("magnet") or "").split("btih:")[-1].split("&")[0] if row.get("magnet") else None,
+        "score": rank_score(query, row),
+    }
+
+
+def _enrich(query: str, rows: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    out = []
+    for row in rows[:limit]:
+        try:
+            rom = api_rom(row["id"])
+        except RuntimeError:
+            rom = None
+        item = slim(row, query, rom)
+        if rom:
+            item["magnet"] = rom.get("magnet")
+            item["torrent_url"] = rom.get("torrentUrl")
+        out.append(item)
+    return out
+
+
+# --------------------------------------------------------------- placeholders
+
+
+def resolve_console(text: str | None) -> str | None:
+    if not text:
+        return None
+    key = norm(text)
+    alias = PLATFORM_ALIASES.get(key.replace(" ", ""))
+    if alias:
+        return alias
+    consoles = api_filters().get("consoles", [])
+    for c in consoles:
+        if norm(c) == key:
+            return c
+    hits = [c for c in consoles if key in norm(c)]
+    if len(hits) == 1:
+        return hits[0]
+    if hits:
+        hits.sort(key=len)
+        return hits[0]
+    return text
+
+
+def resolve_group(text: str | None) -> str | None:
+    if not text:
+        return None
+    groups = api_filters().get("groups", [])
+    key = norm(text)
+    for g in groups:
+        if norm(g) == key:
+            return g
+    hits = [g for g in groups if key in norm(g)]
+    return hits[0] if hits else text
+
+
+# --------------------------------------------------------------- search cmd
+
+
+def _top(query: str, rows: list[dict[str, Any]], limit: int, preferred: set[str] | None = None) -> list[dict[str, Any]]:
+    clean = [r for r in rows if not is_manual(r)]
+    clean.sort(key=lambda r: rank_score(query, r, preferred), reverse=True)
+    return _enrich(query, clean, limit)
+
+
+def cmd_search(args: argparse.Namespace) -> None:
+    lang = normalize_lang(args.lang)
+    console = resolve_console(args.platform)
+    group = resolve_group(args.group)
+    base: dict[str, Any] = {}
+    if console:
+        base["console"] = console
+    if group:
+        base["group"] = group
+
+    matches: list[dict[str, Any]] = []
+    regions_used: list[str] = []
+    waves = LANG_REGION_WAVES.get(lang, []) if lang else []
+
+    if lang:
+        wanted_tags = LANG_TAGS.get(lang, {lang})
+        pool: dict[int, dict[str, Any]] = {}
+
+        def _collect(rows: list[dict[str, Any]]) -> None:
+            for row in rows:
+                if not is_manual(row):
+                    pool.setdefault(row["id"], row)
+
+        for wave in waves:
+            for region in wave:
+                _collect(api_search_pages(args.game, pages=args.pages, region=region, **base))
+            if wave is waves[0]:
+                # traducciones/hacks etiquetados en el nombre: (Es), (En), (Pt-BR)...
+                for row in api_search_pages(args.game, pages=args.pages, **base):
+                    name = Path(row["full_path"]).name
+                    if tags_of(name) & wanted_tags:
+                        _collect([row])
+            if pool:
+                regions_used = wave
+                break
+        matches = list(pool.values())
+    else:
+        matches = [r for r in api_search_pages(args.game, pages=args.pages, **base) if not is_manual(r)]
+
+    preferred = {norm(r) for r in regions_used} if regions_used else None
+    matches.sort(key=lambda r: rank_score(args.game, r, preferred), reverse=True)
+    top = _enrich(args.game, matches, args.limit)
+
+    alt_other: list[dict[str, Any]] = []
+    alt_platform: list[dict[str, Any]] = []
+    alt_translations: list[dict[str, Any]] = []
+    alt_similar: list[dict[str, Any]] = []
+
+    if not top:
+        # 1) mismo juego sin filtro de region/idioma (otras regiones disponibles)
+        alt_other = _top(args.game, api_search_pages(args.game, pages=args.pages, **base), args.limit)
+        # 2) si no hay nada en la plataforma pedida, probar en cualquier plataforma
+        if not alt_other and console:
+            base_no_console = {k: v for k, v in base.items() if k != "console"}
+            alt_platform = _top(args.game, api_search_pages(args.game, pages=args.pages, **base_no_console), args.limit)
+        # 3) traducciones al ingles del catalogo T-En Collection
+        if lang != "en":
+            try:
+                alt_translations = _top(args.game, api_search_pages(args.game, pages=1, group="T-En Collection"), max(3, args.limit // 2))
+            except RuntimeError:
+                alt_translations = []
+        # 4) titulos parecidos si no hay nada de nada
+        if not alt_other and not alt_platform:
+            alt_similar = _top(args.game, api_search_pages(args.game, pages=1), max(3, args.limit // 2))
+
+    payload = {
+        "ok": True,
+        "query": args.game,
+        "lang": lang,
+        "lang_label": LANG_LABELS.get(lang or "", lang),
+        "filters": {"platform": console, "group": group},
+        "regions_searched": regions_used,
+        "found": bool(top),
+        "count": len(top),
+        "matches": top,
+        "alternatives": {
+            "other_languages": alt_other,
+            "other_platforms": alt_platform,
+            "translations": alt_translations,
+            "similar_titles": alt_similar,
+        },
+    }
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+
+    if top:
+        print(f"Minerva: {len(top)} resultado(s) para '{args.game}'" + (f" [{LANG_LABELS.get(lang, lang)}]" if lang else ""))
+        for i, it in enumerate(top, 1):
+            print(f"{i:2d}. id={it['rom_id']} [{it['region'] or '?'}] {it['size_human']:>10s} "
+                  f"{it['group']} :: {it['platform']} :: {it['name']}")
+            print(f"    score={it['score']} so_id={it['so_id']} hash={it['torrent_hash']}")
+    else:
+        print(f"Minerva: sin resultados para '{args.game}'" + (f" en {LANG_LABELS.get(lang, lang)}" if lang else ""))
+        if alt_other:
+            print("Alternativas (mismo juego, otro idioma/region):")
+            for i, it in enumerate(alt_other, 1):
+                print(f"{i:2d}. id={it['rom_id']} [{it['region'] or '?'}] ({it['lang'] or '?'}) "
+                      f"{it['size_human']:>10s} {it['name']}")
+        if alt_platform:
+            print("Alternativas (misma juego, otra plataforma):")
+            for i, it in enumerate(alt_platform, 1):
+                print(f"{i:2d}. id={it['rom_id']} [{it['region'] or '?'}] {it['platform']} :: {it['name']}")
+        if alt_translations:
+            print("Traducciones (T-En Collection):")
+            for i, it in enumerate(alt_translations, 1):
+                print(f"{i:2d}. id={it['rom_id']} {it['name']}")
+        if alt_similar:
+            print("Titulos parecidos:")
+            for i, it in enumerate(alt_similar, 1):
+                print(f"{i:2d}. id={it['rom_id']} [{it['region'] or '?'}] {it['name']}")
+
+
+# --------------------------------------------------------------- info cmd
+
+
+def cmd_info(args: argparse.Namespace) -> None:
+    rom = api_rom(args.rom_id)
+    if args.json:
+        print(json.dumps(rom, ensure_ascii=False, indent=2))
+        return
+    print(f"id={rom.get('id')} name={rom.get('name')}")
+    print(f"path={rom.get('fullPath')}")
+    print(f"group={rom.get('group')} console={rom.get('console')} region={rom.get('region')} size={fmt_size(rom.get('size', 0))}")
+    print(f"torrentUrl={rom.get('torrentUrl')}")
+
+
+# ------------------------------------------------------------- qbt integration
+
+QBT_CANDIDATES = [
+    "qbittorrent-selective/scripts/qbt_selective.py",
+    "*/qbittorrent-selective/scripts/qbt_selective.py",
+    "*/*/qbittorrent-selective/scripts/qbt_selective.py",
+]
+INSTALL_ROOTS = [".hermes/skills", ".agents/skills", ".claude/skills", ".gemini/config/skills"]
+
+
+def find_qbt_script() -> Path:
+    env = os.environ.get("QBT_SELECTIVE_SCRIPT")
+    here = Path(__file__).resolve()
+    candidates: list[Path] = []
+    if env:
+        candidates.append(Path(env).expanduser())
+    candidates.append(here.parent / "qbt_selective.py")
+    candidates.append(here.parent.parent.parent / "qbittorrent-selective" / "scripts" / "qbt_selective.py")
+    for root in INSTALL_ROOTS:
+        base = Path.home() / root
+        for pat in QBT_CANDIDATES:
+            candidates.extend(sorted(base.glob(pat)))
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise RuntimeError(
+        "No encuentro scripts/qbt_selective.py (skill qbittorrent-selective). "
+        "Instala ese skill o define QBT_SELECTIVE_SCRIPT=/ruta/qbt_selective.py"
+    )
+
+
+def load_qbt_module():
+    import importlib.util
+
+    path = find_qbt_script()
+    spec = importlib.util.spec_from_file_location("qbt_selective", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"No se pudo cargar {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["qbt_selective"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def qbt_password(args: argparse.Namespace) -> str:
+    if getattr(args, "pass_file", None):
+        return Path(args.pass_file).read_text(encoding="utf-8").strip()
+    return os.environ.get("QBT_PASS", "")
+
+
+def resolve_torrent_url(rom: dict[str, Any]) -> str | None:
+    url = rom.get("torrentUrl")
+    if url:
+        return urllib.parse.urljoin(API_BASE + "/", url)
+    try:
+        html = _request(f"{API_BASE}/rom?id={int(rom['id'])}", as_json=False)
+    except RuntimeError:
+        return None
+    m = re.search(r'href="([^"]*?/assets/[^"]+?\.torrent)"', html)
+    if m:
+        return urllib.parse.urljoin(API_BASE + "/", m.group(1).replace("&amp;", "&"))
+    return None
+
+
+def wait_for_files(client, infohash: str, timeout: float = 120.0) -> list[dict[str, Any]]:
+    deadline = time.monotonic() + timeout
+    files: list[dict[str, Any]] = []
+    while time.monotonic() < deadline:
+        try:
+            files = client.torrent_files(infohash)
+        except RuntimeError:
+            files = []
+        if files:
+            return files
+        time.sleep(1.0)
+    return files
+
+
+def pick_file_index(files: list[dict[str, Any]], full_path: str) -> tuple[int | None, str]:
+    want = full_path[2:] if full_path.startswith("./") else full_path.lstrip("/")
+    want_l = want.lower()
+    for i, f in enumerate(files):
+        name = f.get("name", "").lower()
+        if name == want_l or name.endswith("/" + want_l):
+            return f.get("index", i), "path"
+    base = Path(want).name.lower()
+    hits = [(i, f) for i, f in enumerate(files) if Path(f.get("name", "")).name.lower() == base]
+    if len(hits) == 1:
+        i, f = hits[0]
+        return f.get("index", i), "basename"
+    if len(hits) > 1:
+        i, f = hits[0]
+        return f.get("index", i), "basename-ambiguous"
+    return None, "not-found"
+
+
+def cmd_download(args: argparse.Namespace) -> None:
+    rom = api_rom(args.rom_id)
+    if not rom.get("magnet") and not rom.get("torrentUrl"):
+        raise RuntimeError(f"El ROM {args.rom_id} no tiene magnet ni torrent asociado (so_id nulo?)")
+    torrent_url = None if args.use_magnet else resolve_torrent_url(rom)
+    source = torrent_url or rom.get("magnet")
+    if not source:
+        raise RuntimeError("No hay fuente descargable (ni .torrent ni magnet)")
+
+    payload: dict[str, Any] = {
+        "ok": True,
+        "rom_id": rom["id"],
+        "name": rom.get("name"),
+        "path": rom.get("fullPath"),
+        "size_human": fmt_size(rom.get("size", 0)),
+        "torrent_url": torrent_url,
+        "magnet": rom.get("magnet"),
+    }
+    if args.dry_run:
+        payload["dry_run"] = True
+        payload["would_add"] = source
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print(f"[dry-run] ROM {rom['id']}: {rom.get('name')} ({payload['size_human']})")
+            print(f"[dry-run] fuente: {source[:160]}")
+        return
+
+    qbt = load_qbt_module()
+    qbt_url = args.qbt_url or os.environ.get("QBT_URL", "")
+    if not qbt_url:
+        raise RuntimeError("Falta URL de qBittorrent: pasa --qbt-url o define QBT_URL")
+    client = qbt.QbtClient(qbt_url, username=args.user or os.environ.get("QBT_USER", ""), password=qbt_password(args))
+    client.login()
+
+    infohash = client.add_paused(source, category=args.category or "", savepath=args.savepath or "")
+    if not infohash:
+        raise RuntimeError("qBittorrent no devolvio hash para el torrent anadido")
+    files = wait_for_files(client, infohash)
+    if not files:
+        raise RuntimeError("qBittorrent no expuso la lista de archivos (metadata no lista)")
+    idx, how = pick_file_index(files, rom.get("fullPath", ""))
+    if idx is None:
+        raise RuntimeError(f"No encontre '{rom.get('name')}' entre los {len(files)} archivos de {infohash}")
+    if how == "basename-ambiguous":
+        payload["warning"] = "Varios archivos comparten nombre; se eligio el primero"
+
+    indices = [f.get("index", i) for i, f in enumerate(files)]
+    others = [i for i in indices if i != idx]
+    client.stop(infohash)
+    if others:
+        client.set_file_prio(infohash, others, 0)
+    client.set_file_prio(infohash, [idx], 1)
+    if args.start:
+        client.start(infohash)
+
+    chosen = next((f for f in files if f.get("index", files.index(f)) == idx), {})
+    payload.update({
+        "hash": infohash,
+        "selected": {
+            "index": idx,
+            "name": chosen.get("name", rom.get("name")),
+            "size_human": fmt_size(chosen.get("size", 0)),
+            "match": how,
+        },
+        "skipped_count": len(others),
+        "total_files": len(files),
+        "started": bool(args.start),
+        "note": "Solo el archivo elegido tiene prioridad 1; el resto queda en 0 (no descargar).",
+    })
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    print(f"Anadido {infohash} ({len(files)} archivos). Elegido [{idx}] {payload['selected']['name']}")
+    print(f"Otros {len(others)} archivos con prioridad 0. started={bool(args.start)}")
+
+
+# --------------------------------------------------------------- cli
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Minerva Archive search + qBittorrent selective download")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sp = sub.add_parser("search", help="Busca un juego por titulo, idioma, plataforma o grupo")
+    sp.add_argument("game")
+    sp.add_argument("--lang", help="Idioma o alias (es, en, ja, jp, fr, de, it, pt, ...)")
+    sp.add_argument("--platform", help="Consola (alias o nombre: nes, snes, gba, ps1, ...)")
+    sp.add_argument("--group", help="Grupo (No-Intro, Redump, TOSEC, T-En Collection, ...)")
+    sp.add_argument("--limit", type=int, default=10)
+    sp.add_argument("--pages", type=int, default=2, help="Paginas de 100 a recorrer por consulta")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_search)
+
+    sp = sub.add_parser("info", help="Ficha de un ROM por id")
+    sp.add_argument("rom_id", type=int)
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_info)
+
+    sp = sub.add_parser("download", help="Anade el torrent pausado, selecciona solo ese archivo y arranca")
+    sp.add_argument("rom_id", type=int)
+    sp.add_argument("--qbt-url", help="URL de qBittorrent WebUI (o env QBT_URL)")
+    sp.add_argument("--user", help="Usuario qBittorrent (o env QBT_USER)")
+    sp.add_argument("--pass-file", help="Fichero con la password (o env QBT_PASS)")
+    sp.add_argument("--category", help="Categoria qBittorrent")
+    sp.add_argument("--savepath", help="Ruta de guardado en qBittorrent")
+    sp.add_argument("--start", action="store_true", help="Arrancar la descarga tras aplicar prioridades")
+    sp.add_argument("--use-magnet", action="store_true", help="Forzar magnet en vez de .torrent")
+    sp.add_argument("--dry-run", action="store_true", help="Resolver fuente sin tocar qBittorrent")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_download)
+    return p
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    try:
+        args.func(args)
+        return 0
+    except Exception as exc:  # noqa: BLE001
+        if getattr(args, "json", False):
+            print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

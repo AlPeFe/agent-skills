@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/linea-AGT%20AI%20%26%20Agents-161715?labelColor=c6b5ff" alt="AGT AI &amp; Agents">
-  <img src="https://img.shields.io/badge/skills-11%20portables-161715?labelColor=2aa36b" alt="11 skills portables">
+  <img src="https://img.shields.io/badge/skills-12%20portables-161715?labelColor=2aa36b" alt="12 skills portables">
   <a href="https://github.com/AlPeFe/brand">
     <img src="https://img.shields.io/badge/brand-alpefe%20%2F%20polaper-161715?labelColor=5aa2ff" alt="Brand alpefe / polaper">
   </a>
@@ -31,6 +31,7 @@
 | [3d-environment](skills/3d-environment/SKILL.md) | Pipeline para construir entornos y calles urbanas japonesas 3D en Blender 5.3 y Godot 4 con texturas PBR CC0, relieve arquitectónico retranqueado, árboles *alpha-cutout*, Vertex Color AO y cielo panorámico. |
 | [ayn-thor](skills/ayn-thor/SKILL.md) | Patrones bajo demanda de setup inicial, auditoría de salud y seguridad, backup y actualización de emuladores, launchers, utilidades y drivers en AYN Thor vía ADB (Wi-Fi o USB) o en modo guiado. |
 | [qbittorrent-selective](skills/qbittorrent-selective/SKILL.md) | Descarga selectiva de archivos individuales dentro de torrents multifichero vía qBittorrent WebUI API v2 (v4/v5) con filtrado por texto/idioma/extensión y comprobación/re-escaneo opcional en `kivotos`. |
+| [minerva-archive](skills/minerva-archive/SKILL.md) | Busca juegos en Minerva Archive por juego e idioma (o plataforma/grupo), propone alternativas si ese idioma no existe y descarga solo el archivo elegido reutilizando `qbittorrent-selective`. |
 
 ## Harness determinista (`harness/`)
 
