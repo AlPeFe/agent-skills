@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/linea-AGT%20AI%20%26%20Agents-161715?labelColor=c6b5ff" alt="AGT AI &amp; Agents">
-  <img src="https://img.shields.io/badge/skills-9%20portables-161715?labelColor=2aa36b" alt="9 skills portables">
+  <img src="https://img.shields.io/badge/skills-11%20portables-161715?labelColor=2aa36b" alt="11 skills portables">
   <a href="https://github.com/AlPeFe/brand">
     <img src="https://img.shields.io/badge/brand-alpefe%20%2F%20polaper-161715?labelColor=5aa2ff" alt="Brand alpefe / polaper">
   </a>
@@ -29,6 +29,8 @@
 | [visual-change-variants](skills/visual-change-variants/SKILL.md) | Ante cambios visuales ambiguos, genera un preview aislado del componente con 2 a 4 variantes para elegir antes de editar el código. |
 | [3d-character](skills/3d-character/SKILL.md) | Pipeline para crear NPCs humanos semi-chibi 3D al estilo PSX / *Tokyo Bus Guide* × Nintendo 3DS con texturas pintadas ortográficas, esculpido anatómico en Blender 5.3 y validación en Godot 4. |
 | [3d-environment](skills/3d-environment/SKILL.md) | Pipeline para construir entornos y calles urbanas japonesas 3D en Blender 5.3 y Godot 4 con texturas PBR CC0, relieve arquitectónico retranqueado, árboles *alpha-cutout*, Vertex Color AO y cielo panorámico. |
+| [ayn-thor](skills/ayn-thor/SKILL.md) | Patrones bajo demanda de setup inicial, auditoría de salud y seguridad, backup y actualización de emuladores, launchers, utilidades y drivers en AYN Thor vía ADB (Wi-Fi o USB) o en modo guiado. |
+| [qbittorrent-selective](skills/qbittorrent-selective/SKILL.md) | Descarga selectiva de archivos individuales dentro de torrents multifichero vía qBittorrent WebUI API v2 (v4/v5) con filtrado por texto/idioma/extensión y comprobación/re-escaneo opcional en `kivotos`. |
 
 ## Harness determinista (`harness/`)
 
