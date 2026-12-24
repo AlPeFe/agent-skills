@@ -69,7 +69,30 @@ Qué hace el comando:
 
 Respuesta JSON: `ok`, `hash`, `selected.{index,name,size_human,match}`, `skipped_count`, `total_files`, `started`.
 
-### 3. Seguimiento
+### 3. Instalar en la biblioteca del NAS (opcional)
+
+Con `--to-nas` el comando espera a que el archivo termine (`--wait-timeout`, 1800 s por defecto), lo mueve a la carpeta de Batocera que toque y lanza el scan de kivotos:
+
+```bash
+python3 scripts/minerva.py download <rom_id> --start --to-nas --json
+```
+
+- Raiz de ROMs: `--nas-roms` o `NAS_ROMS_DIR` (por defecto `/srv/nas/thor/ROMs`).
+- Carpeta destino: se deduce de la consola del ROM con una tabla consola → sistema Batocera (`Sega Dreamcast` → `dreamcast`, `Nintendo Game Boy Advance` → `gba`, `Super Nintendo Entertainment System` → `snes`, `Sony PlayStation` → `psx`...). `--system <carpeta>` lo fuerza.
+- Copia con fichero `.part` y `os.replace`, borra el original de descargas y poda directorios vacios.
+- Quita el torrent de qBittorrent sin borrar datos (`--keep-torrent` para dejarlo sembrando).
+- Scan de kivotos: `POST {KIVOTOS_URL}/api/sources/{id}/scan` (por defecto `http://127.0.0.1:7300`, source 1; `--no-scan` lo omite, `KIVOTOS_ADMIN_TOKEN` si hace falta).
+- Rutas locales: qBittorrent ve `/downloads`; en el host es `~/apps/qbittorrent/downloads` (`QBT_DOWNLOADS_DIR` / `QBT_CONTAINER_DOWNLOADS` si cambia).
+
+Para un archivo ya descargado (o si `--to-nas` se quedo a medias):
+
+```bash
+python3 scripts/minerva.py place <rom_id> --json
+```
+
+Busca el torrent en qBittorrent por el infohash del magnet; si ya no esta, busca el archivo por su ruta dentro de `~/apps/qbittorrent/downloads/*/`. Devuelve `nas.dest`, `nas.moved`, `nas.system` y `nas.kivotos_scan` (`discovered`/`upserted`).
+
+### 4. Seguimiento
 
 ```bash
 python3 scripts/qbt_selective.py --url "$QBT_URL" --user "$QBT_USER" --pass-file "$PASS_FILE" \
@@ -113,3 +136,4 @@ python3 scripts/qbt_selective.py --url "$QBT_URL" --user "$QBT_USER" --pass-file
 - `download --dry-run --json`: `ok: true` y `torrent_url` con extensión `.torrent` (o `magnet`).
 - Compatibilidad qBittorrent 5.3: login `204` sin cuerpo y `torrents/add` `202` con JSON (`pending_count`/`failure_count`); el cliente acepta ambos.
 - `download ... --json`: `ok: true`, `selected.index` numérico, `skipped_count == total_files - 1` y `started` acorde al flag.
+- `place ... --json`: `nas.moved: true`, `nas.dest` dentro de `/srv/nas/thor/ROMs/<sistema>/` y `nas.kivotos_scan.upserted` mayor que cero.

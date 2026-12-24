@@ -20,6 +20,8 @@ import argparse
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 import unicodedata
@@ -769,6 +771,7 @@ def cmd_download(args: argparse.Namespace) -> None:
         client.start(infohash)
 
     chosen = next((f for f in files if f.get("index", files.index(f)) == idx), {})
+
     payload.update({
         "hash": infohash,
         "selected": {
@@ -782,11 +785,298 @@ def cmd_download(args: argparse.Namespace) -> None:
         "started": bool(args.start),
         "note": "Solo el archivo elegido tiene prioridad 1; el resto queda en 0 (no descargar).",
     })
+    if getattr(args, "to_nas", False):
+        if not args.start:
+            raise RuntimeError("--to-nas requiere --start")
+        timeout = float(getattr(args, "wait_timeout", 1800) or 0)
+        done, _f = wait_for_file_done(client, infohash, idx, timeout)
+        if not done:
+            payload["nas"] = {
+                "error": f"descarga sin completar tras {int(timeout)}s; reintenta luego con: minerva.py place {rom['id']}"
+            }
+        else:
+            payload["nas"] = install_in_nas(rom, client, infohash, str(chosen.get("name", "")), args)
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return
     print(f"Anadido {infohash} ({len(files)} archivos). Elegido [{idx}] {payload['selected']['name']}")
     print(f"Otros {len(others)} archivos con prioridad 0. started={bool(args.start)}")
+
+
+
+# --------------------------------------------------------------- NAS install
+
+BATOCERA_SYSTEMS = {
+    "nintendo entertainment system": "nes",
+    "nintendo famicom": "famicom",
+    "nintendo famicom disk system": "fds",
+    "super nintendo entertainment system": "snes",
+    "nintendo super famicom": "sfc",
+    "game boy": "gb",
+    "nintendo game boy": "gb",
+    "game boy color": "gbc",
+    "nintendo game boy color": "gbc",
+    "nintendo game boy advance": "gba",
+    "nintendo 64": "n64",
+    "nintendo 64dd": "n64dd",
+    "nintendo ds": "nds",
+    "nintendo dsi": "nds",
+    "nintendo 3ds": "n3ds",
+    "new nintendo 3ds": "n3ds",
+    "nintendo gamecube": "gc",
+    "nintendo wii": "wii",
+    "nintendo wii u": "wiiu",
+    "nintendo virtual boy": "virtualboy",
+    "nintendo pokemon mini": "pokemini",
+    "nintendo game & watch": "gameandwatch",
+    "nintendo satellaview": "satellaview",
+    "nintendo sufami turbo": "sufami",
+    "sega mega drive - genesis": "megadrive",
+    "sega mega drive & genesis": "megadrive",
+    "sega mega drive": "megadrive",
+    "sega master system": "mastersystem",
+    "sega game gear": "gamegear",
+    "sega saturn": "saturn",
+    "sega dreamcast": "dreamcast",
+    "sega mega cd": "segacd",
+    "sega cd": "segacd",
+    "sega 32x": "sega32x",
+    "sega naomi": "naomi",
+    "sega naomi 2": "naomi2",
+    "sammy atomiswave": "atomiswave",
+    "sony playstation": "psx",
+    "sony playstation 2": "ps2",
+    "sony playstation 3": "ps3",
+    "sony playstation portable": "psp",
+    "sony playstation vita": "psvita",
+    "nec pc engine": "pcengine",
+    "nec pc engine - turbografx-16": "pcengine",
+    "nec turbografx-16": "tg16",
+    "nec pc engine cd": "pcenginecd",
+    "nec pc-fx": "pcfx",
+    "snk neo geo": "neogeo",
+    "snk neo geo cd": "neogeocd",
+    "snk neo geo pocket": "ngp",
+    "snk neo geo pocket color": "ngpc",
+    "bandai wonderswan": "wonderswan",
+    "bandai wonderswan color": "wonderswancolor",
+    "atari 2600": "atari2600",
+    "atari 5200": "atari5200",
+    "atari 7800": "atari7800",
+    "atari lynx": "atarilynx",
+    "atari jaguar": "atarijaguar",
+    "atari 8-bit family": "atari800",
+    "commodore 64": "c64",
+    "commodore amiga": "amiga",
+    "commodore amiga cd32": "amigacd32",
+    "sinclair zx spectrum": "zxspectrum",
+    "microsoft msx": "msx",
+    "colecovision": "colecovision",
+    "mattel intellivision": "intellivision",
+    "magnavox odyssey 2": "odyssey2",
+    "3do interactive multiplayer": "3do",
+    "mame": "mame",
+    "finalburn neo": "fbneo",
+    "arcade": "arcade",
+    "dos": "dos",
+}
+
+
+def nas_roms_dir(value: str | None) -> Path:
+    return Path(value or os.environ.get("NAS_ROMS_DIR") or "/srv/nas/thor/ROMs").expanduser()
+
+
+def system_for_console(console: str | None, nas_roms: Path) -> str | None:
+    key = norm(console or "")
+    if not key:
+        return None
+    cand = BATOCERA_SYSTEMS.get(key)
+    if cand and (nas_roms / cand).is_dir():
+        return cand
+    slug = key.replace(" ", "")
+    for alt in (cand, slug):
+        if alt and (nas_roms / alt).is_dir():
+            return alt
+    for name, sysdir in BATOCERA_SYSTEMS.items():
+        if (key.startswith(name) or name.startswith(key)) and (nas_roms / sysdir).is_dir():
+            return sysdir
+    return cand
+
+
+def downloads_host_root() -> Path:
+    default = str(Path.home() / "apps" / "qbittorrent" / "downloads")
+    return Path(os.environ.get("QBT_DOWNLOADS_DIR", default)).expanduser()
+
+
+def container_path_to_host(path: str) -> Path:
+    prefix = os.environ.get("QBT_CONTAINER_DOWNLOADS", "/downloads").rstrip("/")
+    root = downloads_host_root()
+    if path == prefix:
+        return root
+    if path.startswith(prefix + "/"):
+        return root / path[len(prefix) + 1:]
+    return Path(path)
+
+
+def torrent_record(client, infohash: str) -> dict[str, Any] | None:
+    for t in client.list_torrents():
+        if str(t.get("hash", "")).lower() == infohash.lower():
+            return t
+    return None
+
+
+def wait_for_file_done(client, infohash: str, idx: int, timeout: float) -> tuple[bool, dict[str, Any]]:
+    deadline = time.monotonic() + timeout
+    f: dict[str, Any] = {}
+    while True:
+        try:
+            files = client.torrent_files(infohash)
+        except RuntimeError:
+            files = []
+        f = next((x for x in files if x.get("index") == idx), {})
+        if f and float(f.get("progress", 0) or 0) >= 1.0:
+            return True, f
+        if time.monotonic() >= deadline:
+            return False, f
+        time.sleep(2.0)
+
+
+def remove_torrent_from_qbt(client, infohash: str) -> bool:
+    status, _ = client.request(
+        "POST", "/api/v2/torrents/delete", data={"hashes": infohash, "deleteFiles": "false"}
+    )
+    return status == 200
+
+
+def move_to_nas(src: Path, nas_roms: Path, system: str) -> dict[str, Any]:
+    dest_dir = nas_roms / system
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / src.name
+    if dest.exists():
+        return {"moved": False, "reason": "ya existe en el NAS", "dest": str(dest)}
+    tmp = dest_dir / f".{src.name}.part"
+    try:
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dest)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    src.unlink()
+    root = downloads_host_root().resolve()
+    parent = src.parent.resolve()
+    while parent != root and str(parent).startswith(str(root)) and parent.is_dir():
+        try:
+            parent.rmdir()
+        except OSError:
+            break
+        parent = parent.parent
+    return {"moved": True, "dest": str(dest), "size": dest.stat().st_size}
+
+
+def kivotos_scan(base_url: str, source_id: int, token: str = "") -> Any:
+    url = f"{base_url.rstrip('/')}/api/sources/{int(source_id)}/scan"
+    headers = {"Accept": "application/json", "User-Agent": UA}
+    if token:
+        headers["X-Kivotos-Admin-Token"] = token
+    req = urllib.request.Request(url, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        body = resp.read().decode("utf-8", errors="replace")
+    try:
+        return json.loads(body)
+    except ValueError:
+        return body
+
+
+def find_downloaded_file(rom: dict[str, Any]) -> Path | None:
+    rel = rom.get("fullPath", "")
+    rel = rel[2:] if rel.startswith("./") else rel.lstrip("/")
+    root = downloads_host_root()
+    if not root.is_dir():
+        return None
+    for top in root.iterdir():
+        if not top.is_dir() or top.name.startswith("."):
+            continue
+        cand = top / rel
+        if cand.is_file():
+            return cand
+    return None
+
+
+def install_in_nas(rom: dict[str, Any], client, infohash: str, rel_name: str, args: argparse.Namespace,
+                   host_path: Path | None = None) -> dict[str, Any]:
+    nas_roms = nas_roms_dir(getattr(args, "nas_roms", None))
+    system = getattr(args, "system", None) or system_for_console(rom.get("console"), nas_roms)
+    if not system:
+        raise RuntimeError(
+            f"No se mapea la consola '{rom.get('console')}' a una carpeta de Batocera. Pasa --system <carpeta>."
+        )
+    if not (nas_roms / system).is_dir():
+        raise RuntimeError(f"La carpeta {nas_roms / system} no existe. Revisa --system o --nas-roms.")
+    if host_path is None:
+        t = torrent_record(client, infohash) or {}
+        save_path = str(t.get("save_path") or "/downloads")
+        host_path = container_path_to_host(save_path.rstrip("/") + "/" + rel_name)
+    if not host_path.is_file():
+        raise RuntimeError(f"No encuentro el archivo descargado en {host_path}")
+    if client is not None and not getattr(args, "keep_torrent", False):
+        remove_torrent_from_qbt(client, infohash)
+    moved = move_to_nas(host_path, nas_roms, system)
+    out: dict[str, Any] = {"system": system, "nas_dir": str(nas_roms / system), "keep_torrent": bool(getattr(args, "keep_torrent", False)), **moved}
+    kv_url = getattr(args, "kivotos_url", None) or os.environ.get("KIVOTOS_URL", "") or "http://127.0.0.1:7300"
+    if not getattr(args, "no_scan", False):
+        try:
+            out["kivotos_scan"] = kivotos_scan(kv_url, int(getattr(args, "kivotos_source_id", 1) or 1), os.environ.get("KIVOTOS_ADMIN_TOKEN", ""))
+        except Exception as exc:  # noqa: BLE001
+            out["kivotos_scan_error"] = str(exc)
+    return out
+
+
+def cmd_place(args: argparse.Namespace) -> None:
+    rom = api_rom(args.rom_id)
+    m_hash = re.search(r"btih:([0-9a-fA-F]{40})", rom.get("magnet") or "")
+    if not m_hash:
+        raise RuntimeError("El ROM no tiene infohash en el magnet")
+    expected = m_hash.group(1).lower()
+    qbt = load_qbt_module()
+    qbt_url = args.qbt_url or os.environ.get("QBT_URL", "")
+    if not qbt_url:
+        raise RuntimeError("Falta URL de qBittorrent: pasa --qbt-url o define QBT_URL")
+    user, password = qbt_credentials(args)
+    client = qbt.QbtClient(qbt_url, username=user, password=password)
+    client.login()
+    t = torrent_record(client, expected)
+    if t:
+        files = client.torrent_files(expected)
+        idx, how = pick_file_index(files, rom.get("fullPath", ""))
+        if idx is None:
+            raise RuntimeError(f"No encontre '{rom.get('name')}' en el torrent {expected}")
+        f = next((x for x in files if x.get("index") == idx), {})
+        if float(f.get("progress", 0) or 0) < 1.0 and not args.force:
+            raise RuntimeError("El archivo aun no esta completo (usa --force para moverlo igual)")
+        payload: dict[str, Any] = {
+            "ok": True,
+            "rom_id": rom["id"],
+            "name": rom.get("name"),
+            "hash": expected,
+            "index": idx,
+            "match": how,
+        }
+        payload["nas"] = install_in_nas(rom, client, expected, str(f.get("name", "")), args)
+    else:
+        host = find_downloaded_file(rom)
+        if host is None:
+            raise RuntimeError(
+                f"El torrent {expected} no esta en qBittorrent y no encuentro '{rom.get('name')}' en {downloads_host_root()}"
+            )
+        payload = {"ok": True, "rom_id": rom["id"], "name": rom.get("name"), "hash": expected, "match": "filesystem"}
+        payload["nas"] = install_in_nas(rom, None, expected, "", args, host_path=host)
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    nas = payload["nas"]
+    print(f"NAS: {nas.get('dest')} (movido={nas.get('moved')}) system={nas.get('system')}")
+    if nas.get("kivotos_scan_error"):
+        print(f"AVISO kivotos scan: {nas['kivotos_scan_error']}")
 
 
 # --------------------------------------------------------------- cli
@@ -811,7 +1101,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_info)
 
-    sp = sub.add_parser("download", help="Anade el torrent pausado, selecciona solo ese archivo y arranca")
+    nas_opts = argparse.ArgumentParser(add_help=False)
+    nas_opts.add_argument("--system", help="Carpeta de Batocera en el NAS (por defecto se deduce de la consola)")
+    nas_opts.add_argument("--nas-roms", help="Raiz de ROMs del NAS (o env NAS_ROMS_DIR; por defecto /srv/nas/thor/ROMs)")
+    nas_opts.add_argument("--kivotos-url", help="URL de kivotos (o env KIVOTOS_URL; por defecto http://127.0.0.1:7300)")
+    nas_opts.add_argument("--kivotos-source-id", type=int, default=1, help="Source id de kivotos a re-escanear")
+    nas_opts.add_argument("--no-scan", action="store_true", help="No lanzar el scan de kivotos")
+    nas_opts.add_argument("--keep-torrent", action="store_true", help="No quitar el torrent de qBittorrent tras moverlo al NAS")
+
+    sp = sub.add_parser("download", parents=[nas_opts], help="Anade el torrent pausado, selecciona solo ese archivo y arranca")
     sp.add_argument("rom_id", type=int)
     sp.add_argument("--qbt-url", help="URL de qBittorrent WebUI (o env QBT_URL)")
     sp.add_argument("--user", help="Usuario qBittorrent (o env QBT_USER)")
@@ -820,9 +1118,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--savepath", help="Ruta de guardado en qBittorrent")
     sp.add_argument("--start", action="store_true", help="Arrancar la descarga tras aplicar prioridades")
     sp.add_argument("--use-magnet", action="store_true", help="Forzar magnet en vez de .torrent")
+    sp.add_argument("--to-nas", action="store_true", help="Esperar a que acabe, mover a la biblioteca del NAS y re-escanear kivotos")
+    sp.add_argument("--wait-timeout", type=float, default=1800, help="Segundos maximos de espera con --to-nas")
     sp.add_argument("--dry-run", action="store_true", help="Resolver fuente sin tocar qBittorrent")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_download)
+
+    sp = sub.add_parser("place", parents=[nas_opts], help="Mover al NAS un archivo ya descargado por qBittorrent y re-escanear kivotos")
+    sp.add_argument("rom_id", type=int)
+    sp.add_argument("--qbt-url", help="URL de qBittorrent WebUI (o env QBT_URL)")
+    sp.add_argument("--user", help="Usuario qBittorrent (o env QBT_USER)")
+    sp.add_argument("--pass-file", help="Fichero con la password (o env QBT_PASS)")
+    sp.add_argument("--force", action="store_true", help="Mover aunque el archivo no este al 100%%")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_place)
     return p
 
 
