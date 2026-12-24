@@ -613,6 +613,30 @@ def qbt_password(args: argparse.Namespace) -> str:
     return os.environ.get("QBT_PASS", "")
 
 
+def qbt_temp_password_from_docker_logs(container: str = "qbittorrent") -> str | None:
+    """Fallback local: qBittorrent (imagen linuxserver) imprime su password temporal al arrancar."""
+    import subprocess
+
+    try:
+        proc = subprocess.run(
+            ["docker", "logs", container],
+            capture_output=True, text=True, timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    text = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    hits = re.findall(r"temporary password is provided for this session:\s*(\S+)", text)
+    return hits[-1].strip() if hits else None
+
+
+def qbt_credentials(args: argparse.Namespace) -> tuple[str, str]:
+    user = args.user or os.environ.get("QBT_USER", "") or "admin"
+    password = qbt_password(args)
+    if not password:
+        password = qbt_temp_password_from_docker_logs() or ""
+    return user, password
+
+
 def resolve_torrent_url(rom: dict[str, Any]) -> str | None:
     url = rom.get("torrentUrl")
     if url:
@@ -701,7 +725,10 @@ def cmd_download(args: argparse.Namespace) -> None:
     qbt_url = args.qbt_url or os.environ.get("QBT_URL", "")
     if not qbt_url:
         raise RuntimeError("Falta URL de qBittorrent: pasa --qbt-url o define QBT_URL")
-    client = qbt.QbtClient(qbt_url, username=args.user or os.environ.get("QBT_USER", ""), password=qbt_password(args))
+    user, password = qbt_credentials(args)
+    if password and not (args.pass_file or os.environ.get("QBT_PASS")):
+        payload["credentials"] = "password temporal leida de docker logs (no guardada)"
+    client = qbt.QbtClient(qbt_url, username=user, password=password)
     client.login()
 
     expected_hash = None

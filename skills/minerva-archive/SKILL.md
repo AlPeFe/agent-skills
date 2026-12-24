@@ -17,7 +17,7 @@ Une la API pública de Minerva Archive (catálogo de ROMs con torrents por colec
 ## Requisitos
 
 1. Python 3 estándar (sin dependencias externas).
-2. `QBT_URL` (p. ej. `http://192.168.1.223:8080`), `QBT_USER` y `QBT_PASS` o `--pass-file`. Nunca guardes credenciales en el repo ni las imprimas.
+2. `QBT_URL` (p. ej. `http://192.168.1.223:8080`), `QBT_USER` y `QBT_PASS`, `--pass-file` o `QBT_PASS`. Si no hay password, el script intenta leer la password temporal de `docker logs qbittorrent` (imagen linuxserver, solo local); si tampoco, falla el login y pide credenciales al usuario. Nunca guardes credenciales en el repo ni las imprimas.
 3. El skill hermano `qbittorrent-selective` instalado (`install.sh` lo enlaza junto a este). Si no se encuentra, exporta `QBT_SELECTIVE_SCRIPT=/ruta/qbt_selective.py`. El script busca el hermano en el repo y en `~/.hermes/skills`, `~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills`.
 
 ## Flujo
@@ -56,6 +56,7 @@ Devuelve `torrent_url` (`.torrent` de la colección) o el `magnet` de respaldo. 
 python3 scripts/minerva.py download <rom_id> \
   --qbt-url "$QBT_URL" --user "$QBT_USER" --pass-file "$PASS_FILE" \
   --category roms --savepath "<opcional>" --start --json
+# sin --pass-file ni QBT_PASS: usa la temporal del contenedor docker "qbittorrent"
 ```
 
 Qué hace el comando:
