@@ -17,8 +17,20 @@ Une la API pública de Minerva Archive (catálogo de ROMs con torrents por colec
 ## Requisitos
 
 1. Python 3 estándar (sin dependencias externas).
-2. `QBT_URL` (p. ej. `http://192.168.1.223:8080`), `QBT_USER` y `QBT_PASS`, `--pass-file` o `QBT_PASS`. Si no hay password, el script intenta leer la password temporal de `docker logs qbittorrent` (imagen linuxserver, solo local); si tampoco, falla el login y pide credenciales al usuario. Nunca guardes credenciales en el repo ni las imprimas.
+2. `--qbt-url` / `QBT_URL`, `--user` / `QBT_USER` y `--pass-file` / `QBT_PASS`. Si no hay password, el script intenta leer la password temporal del contenedor Docker (`docker logs qbittorrent`, nombre configurable con `QBT_DOCKER_CONTAINER`); si tampoco, el login falla y hay que pedir credenciales al usuario. Nunca guardes credenciales en el repo ni las imprimas.
 3. El skill hermano `qbittorrent-selective` instalado (`install.sh` lo enlaza junto a este). Si no se encuentra, exporta `QBT_SELECTIVE_SCRIPT=/ruta/qbt_selective.py`. El script busca el hermano en el repo y en `~/.hermes/skills`, `~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills`.
+
+Config local opcional (perfil de la máquina, fuera del repo): `~/.config/minerva-archive/config.json`.
+
+```json
+{
+  "qbt_url": "http://127.0.0.1:8080",
+  "output_dir": "/ruta/a/ROMs",
+  "kivotos_url": "http://127.0.0.1:7300"
+}
+```
+
+Orden de precedencia: flag de CLI > variable de entorno (`QBT_URL`, `MINERVA_OUTPUT_DIR`, `KIVOTOS_URL`) > `config.json`. Un usuario nuevo no necesita crear el fichero: con pasar `--qbt-url` y, si quiere mover a biblioteca, `--output` es suficiente.
 
 ## Flujo
 
@@ -69,25 +81,25 @@ Qué hace el comando:
 
 Respuesta JSON: `ok`, `hash`, `selected.{index,name,size_human,match}`, `skipped_count`, `total_files`, `started`.
 
-### 3. Instalar en la biblioteca del NAS (opcional)
+### 3. Instalar en una biblioteca de ROMs (opcional)
 
-Con `--to-nas` el comando espera a que el archivo termine (`--wait-timeout`, 1800 s por defecto), lo mueve a la carpeta de Batocera que toque y lanza el scan de kivotos:
+Con `--to-nas` el comando espera a que el archivo termine (`--wait-timeout`, 1800 s por defecto), lo mueve a la carpeta de sistema dentro de la salida configurada y lanza el scan de kivotos si hay URL configurada:
 
 ```bash
-python3 scripts/minerva.py download <rom_id> --start --to-nas --json
+python3 scripts/minerva.py download <rom_id> --start --to-nas --output /ruta/a/ROMs --json
 ```
 
-- Raiz de ROMs: `--nas-roms` o `NAS_ROMS_DIR` (por defecto `/srv/nas/thor/ROMs`).
-- Carpeta destino: se deduce de la consola del ROM con una tabla consola → sistema Batocera (`Sega Dreamcast` → `dreamcast`, `Nintendo Game Boy Advance` → `gba`, `Super Nintendo Entertainment System` → `snes`, `Sony PlayStation` → `psx`...). `--system <carpeta>` lo fuerza.
+- **Carpeta de salida obligatoria** para este paso: `--output` (alias `--nas-roms`), `MINERVA_OUTPUT_DIR`, o `output_dir` en `config.json`. El script no asume ninguna ruta. Debe existir; las subcarpetas de sistema se crean solas.
+- Subcarpeta destino: se deduce de la consola del ROM con la tabla consola → sistema Batocera (`Sega Dreamcast` → `dreamcast`, `Nintendo Game Boy Advance` → `gba`, `Super Nintendo Entertainment System` → `snes`, `Sony PlayStation` → `psx`...). `--system <carpeta>` la fuerza.
 - Copia con fichero `.part` y `os.replace`, borra el original de descargas y poda directorios vacios.
 - Quita el torrent de qBittorrent sin borrar datos (`--keep-torrent` para dejarlo sembrando).
-- Scan de kivotos: `POST {KIVOTOS_URL}/api/sources/{id}/scan` (por defecto `http://127.0.0.1:7300`, source 1; `--no-scan` lo omite, `KIVOTOS_ADMIN_TOKEN` si hace falta).
-- Rutas locales: qBittorrent ve `/downloads`; en el host es `~/apps/qbittorrent/downloads` (`QBT_DOWNLOADS_DIR` / `QBT_CONTAINER_DOWNLOADS` si cambia).
+- Scan de kivotos opcional: solo si hay `--kivotos-url`, `KIVOTOS_URL` o `kivotos_url` en `config.json`; endpoint `POST /api/sources/{id}/scan` (source `--kivotos-source-id`, 1 por defecto; `--no-scan` lo omite; `KIVOTOS_ADMIN_TOKEN` si hace falta). Sin URL se salta y lo indica en la respuesta.
+- Rutas locales de qBittorrent: el contenedor ve `/downloads`; en el host suele ser `~/apps/qbittorrent/downloads` (ajustable con `QBT_DOWNLOADS_DIR` y `QBT_CONTAINER_DOWNLOADS`).
 
 Para un archivo ya descargado (o si `--to-nas` se quedo a medias):
 
 ```bash
-python3 scripts/minerva.py place <rom_id> --json
+python3 scripts/minerva.py place <rom_id> --output /ruta/a/ROMs --json
 ```
 
 Busca el torrent en qBittorrent por el infohash del magnet; si ya no esta, busca el archivo por su ruta dentro de `~/apps/qbittorrent/downloads/*/`. Devuelve `nas.dest`, `nas.moved`, `nas.system` y `nas.kivotos_scan` (`discovered`/`upserted`).
@@ -128,6 +140,7 @@ python3 scripts/qbt_selective.py --url "$QBT_URL" --user "$QBT_USER" --pass-file
 - `No encontre '<archivo>' entre los N archivos de <hash>`: el torrent de la colección no contiene ese nombre; revisa con `qbt_selective.py files <HASH> --match "<texto>"`.
 - `torrentUrl` viene `null` en la ficha JSON: es normal, el script lee el enlace del `.torrent` del HTML de `/rom?id=`.
 - Ficha sin `magnet`: ese ROM no tiene torrent asociado (`so_id` nulo); elige otro resultado.
+- `Falta la carpeta de salida`: pasa `--output <carpeta existente>`, define `MINERVA_OUTPUT_DIR` o crea `~/.config/minerva-archive/config.json` con `output_dir`.
 - `warning: El torrent ya estaba en qBittorrent`: el add fallo por duplicado y el script reutiliza el torrent existente por su infohash. No es un error.
 
 ## Verificación
@@ -136,4 +149,4 @@ python3 scripts/qbt_selective.py --url "$QBT_URL" --user "$QBT_USER" --pass-file
 - `download --dry-run --json`: `ok: true` y `torrent_url` con extensión `.torrent` (o `magnet`).
 - Compatibilidad qBittorrent 5.3: login `204` sin cuerpo y `torrents/add` `202` con JSON (`pending_count`/`failure_count`); el cliente acepta ambos.
 - `download ... --json`: `ok: true`, `selected.index` numérico, `skipped_count == total_files - 1` y `started` acorde al flag.
-- `place ... --json`: `nas.moved: true`, `nas.dest` dentro de `/srv/nas/thor/ROMs/<sistema>/` y `nas.kivotos_scan.upserted` mayor que cero.
+- `place ... --json`: `nas.moved: true`, `nas.dest` dentro de `<output>/<sistema>/` y, si hay kivotos configurado, `nas.kivotos_scan.upserted` mayor que cero.

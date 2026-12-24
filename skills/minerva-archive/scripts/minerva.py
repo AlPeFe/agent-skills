@@ -609,16 +609,21 @@ def load_qbt_module():
     return module
 
 
+def resolve_qbt_url(args: argparse.Namespace) -> str:
+    return args.qbt_url or os.environ.get("QBT_URL", "") or config_value("qbt_url") or ""
+
+
 def qbt_password(args: argparse.Namespace) -> str:
     if getattr(args, "pass_file", None):
         return Path(args.pass_file).read_text(encoding="utf-8").strip()
     return os.environ.get("QBT_PASS", "")
 
 
-def qbt_temp_password_from_docker_logs(container: str = "qbittorrent") -> str | None:
+def qbt_temp_password_from_docker_logs(container: str | None = None) -> str | None:
     """Fallback local: qBittorrent (imagen linuxserver) imprime su password temporal al arrancar."""
     import subprocess
 
+    container = container or os.environ.get("QBT_DOCKER_CONTAINER", "qbittorrent")
     try:
         proc = subprocess.run(
             ["docker", "logs", container],
@@ -724,7 +729,7 @@ def cmd_download(args: argparse.Namespace) -> None:
         return
 
     qbt = load_qbt_module()
-    qbt_url = args.qbt_url or os.environ.get("QBT_URL", "")
+    qbt_url = resolve_qbt_url(args)
     if not qbt_url:
         raise RuntimeError("Falta URL de qBittorrent: pasa --qbt-url o define QBT_URL")
     user, password = qbt_credentials(args)
@@ -882,8 +887,39 @@ BATOCERA_SYSTEMS = {
 }
 
 
+CONFIG_PATH = Path.home() / ".config" / "minerva-archive" / "config.json"
+
+
+def config_value(key: str) -> str | None:
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    val = data.get(key) if isinstance(data, dict) else None
+    return str(val) if val else None
+
+
+def output_dir(value: str | None) -> Path:
+    """Carpeta de salida (raiz de la biblioteca de ROMs).
+
+    Orden: --output > env MINERVA_OUTPUT_DIR (o NAS_ROMS_DIR) > ~/.config/minerva-archive/config.json
+    """
+    raw = (
+        value
+        or os.environ.get("MINERVA_OUTPUT_DIR")
+        or os.environ.get("NAS_ROMS_DIR")
+        or config_value("output_dir")
+    )
+    if not raw:
+        raise RuntimeError(
+            "Falta la carpeta de salida. Pasa --output /ruta/a/ROMs, define MINERVA_OUTPUT_DIR "
+            f"o crea {CONFIG_PATH} con {{\"output_dir\": \"/ruta/a/ROMs\"}}"
+        )
+    return Path(raw).expanduser()
+
+
 def nas_roms_dir(value: str | None) -> Path:
-    return Path(value or os.environ.get("NAS_ROMS_DIR") or "/srv/nas/thor/ROMs").expanduser()
+    return output_dir(value)
 
 
 def system_for_console(console: str | None, nas_roms: Path) -> str | None:
@@ -1004,14 +1040,14 @@ def find_downloaded_file(rom: dict[str, Any]) -> Path | None:
 
 def install_in_nas(rom: dict[str, Any], client, infohash: str, rel_name: str, args: argparse.Namespace,
                    host_path: Path | None = None) -> dict[str, Any]:
-    nas_roms = nas_roms_dir(getattr(args, "nas_roms", None))
+    nas_roms = output_dir(getattr(args, "output", None))
     system = getattr(args, "system", None) or system_for_console(rom.get("console"), nas_roms)
     if not system:
         raise RuntimeError(
             f"No se mapea la consola '{rom.get('console')}' a una carpeta de Batocera. Pasa --system <carpeta>."
         )
-    if not (nas_roms / system).is_dir():
-        raise RuntimeError(f"La carpeta {nas_roms / system} no existe. Revisa --system o --nas-roms.")
+    if not nas_roms.is_dir():
+        raise RuntimeError(f"La carpeta de salida {nas_roms} no existe. Crea la ruta o pasa --output <carpeta existente>.")
     if host_path is None:
         t = torrent_record(client, infohash) or {}
         save_path = str(t.get("save_path") or "/downloads")
@@ -1022,8 +1058,12 @@ def install_in_nas(rom: dict[str, Any], client, infohash: str, rel_name: str, ar
         remove_torrent_from_qbt(client, infohash)
     moved = move_to_nas(host_path, nas_roms, system)
     out: dict[str, Any] = {"system": system, "nas_dir": str(nas_roms / system), "keep_torrent": bool(getattr(args, "keep_torrent", False)), **moved}
-    kv_url = getattr(args, "kivotos_url", None) or os.environ.get("KIVOTOS_URL", "") or "http://127.0.0.1:7300"
-    if not getattr(args, "no_scan", False):
+    kv_url = getattr(args, "kivotos_url", None) or os.environ.get("KIVOTOS_URL", "") or config_value("kivotos_url") or ""
+    if getattr(args, "no_scan", False):
+        out["kivotos_scan"] = "omitido (--no-scan)"
+    elif not kv_url:
+        out["kivotos_scan"] = "omitido (sin --kivotos-url ni KIVOTOS_URL)"
+    else:
         try:
             out["kivotos_scan"] = kivotos_scan(kv_url, int(getattr(args, "kivotos_source_id", 1) or 1), os.environ.get("KIVOTOS_ADMIN_TOKEN", ""))
         except Exception as exc:  # noqa: BLE001
@@ -1038,7 +1078,7 @@ def cmd_place(args: argparse.Namespace) -> None:
         raise RuntimeError("El ROM no tiene infohash en el magnet")
     expected = m_hash.group(1).lower()
     qbt = load_qbt_module()
-    qbt_url = args.qbt_url or os.environ.get("QBT_URL", "")
+    qbt_url = resolve_qbt_url(args)
     if not qbt_url:
         raise RuntimeError("Falta URL de qBittorrent: pasa --qbt-url o define QBT_URL")
     user, password = qbt_credentials(args)
@@ -1102,9 +1142,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_info)
 
     nas_opts = argparse.ArgumentParser(add_help=False)
-    nas_opts.add_argument("--system", help="Carpeta de Batocera en el NAS (por defecto se deduce de la consola)")
-    nas_opts.add_argument("--nas-roms", help="Raiz de ROMs del NAS (o env NAS_ROMS_DIR; por defecto /srv/nas/thor/ROMs)")
-    nas_opts.add_argument("--kivotos-url", help="URL de kivotos (o env KIVOTOS_URL; por defecto http://127.0.0.1:7300)")
+    nas_opts.add_argument("--system", help="Subcarpeta de sistema dentro de la salida (por defecto se deduce de la consola)")
+    nas_opts.add_argument("--output", "--nas-roms", dest="output",
+                          help="Carpeta de salida / raiz de la biblioteca de ROMs (o env MINERVA_OUTPUT_DIR, o ~/.config/minerva-archive/config.json)")
+    nas_opts.add_argument("--kivotos-url", help="URL de kivotos para re-escanear (o env KIVOTOS_URL; si falta, no se escanea)")
     nas_opts.add_argument("--kivotos-source-id", type=int, default=1, help="Source id de kivotos a re-escanear")
     nas_opts.add_argument("--no-scan", action="store_true", help="No lanzar el scan de kivotos")
     nas_opts.add_argument("--keep-torrent", action="store_true", help="No quitar el torrent de qBittorrent tras moverlo al NAS")
