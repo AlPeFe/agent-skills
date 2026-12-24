@@ -76,12 +76,13 @@ def _request(url: str, timeout: int = 30, as_json: bool = True) -> Any:
                 time.sleep(1.5)
                 continue
             raise RuntimeError(f"Minerva respondio HTTP {exc.code} en {url}") from exc
-        except urllib.error.URLError as exc:
+        except OSError as exc:  # URLError, timeouts de lectura, resets
             if tokens > 0:
                 tokens -= 1
                 time.sleep(1.5)
                 continue
-            raise RuntimeError(f"Minerva inaccesible ({exc.reason})") from exc
+            reason = getattr(exc, "reason", exc)
+            raise RuntimeError(f"Minerva inaccesible ({reason})") from exc
 
 
 def api_search(query: str, **params: Any) -> list[dict[str, Any]]:
