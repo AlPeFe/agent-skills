@@ -58,7 +58,7 @@ python3 scripts/qbt_selective.py --url "$QBT_URL" --user "$QBT_USER" --pass-file
   select "<HASH>" --indices "12,13" --start --json
 ```
 
-El comando detiene el torrent, marca **prioridad `0` (no descargar)** a todos los demás archivos del paquete, fija prioridad `1` únicamente a los índices elegidos y reanuda la descarga (`--start`).
+El comando detiene el torrent, marca **prioridad `0` (no descargar)** a todos los demás archivos del paquete, fija prioridad `1` únicamente a los índices elegidos y reanuda la descarga (`--start`). El script acepta tanto el login clásico (`200 Ok.`) como el `204` de qBittorrent 5.x, y el `torrents/add` `200 Ok.` o `202` con JSON (`added_torrent_ids`, `pending_count`).
 
 ### Paso 5: Comprobar progreso y re-escanear biblioteca local (opcional)
 

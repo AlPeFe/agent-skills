@@ -163,7 +163,8 @@ class QbtClient:
                 data={"username": self.username, "password": self.password},
             )
             text = body.decode("utf-8", errors="replace").strip()
-            if status != 200 or text != "Ok.":
+            # qBittorrent 4.x responde 200 "Ok."; 5.x responde 204 sin cuerpo al login correcto
+            if not ((status == 200 and text == "Ok.") or status == 204):
                 raise RuntimeError(f"qBittorrent login failed (HTTP {status}): {text}")
 
         status, body = self.request("GET", "/api/v2/app/webapiVersion")
@@ -262,13 +263,25 @@ class QbtClient:
         raw_body, ctype = self._build_multipart(fields, file_field=file_field)
         status, body = self.request("POST", "/api/v2/torrents/add", raw_body=raw_body, content_type=ctype)
         text = body.decode("utf-8", errors="replace").strip()
-        if status != 200 or (text and text != "Ok."):
+        if status not in (200, 202):
             raise RuntimeError(f"torrents/add failed (HTTP {status}): {text}")
+        if text and text != "Ok.":
+            # qBittorrent 5.x devuelve JSON (HTTP 202): {"added_torrent_ids":[...], "pending_count":N, ...}
+            try:
+                info = json.loads(text)
+            except ValueError:
+                raise RuntimeError(f"torrents/add failed (HTTP {status}): {text}")
+            ids = info.get("added_torrent_ids") or []
+            accepted = ids or info.get("success_count", 0) or info.get("pending_count", 0)
+            if not accepted:
+                raise RuntimeError(f"torrents/add failed (HTTP {status}): {text}")
+            if ids and len(ids) == 1:
+                return str(ids[0]).lower()
 
         if expected_hash:
             return expected_hash
-        # Fallback: find newly added hash
-        for _ in range(10):
+        # Fallback: find newly added hash (URL/magnet se procesan en segundo plano)
+        for _ in range(60):
             time.sleep(0.5)
             after = self.list_torrents()
             new_ones = [t["hash"] for t in after if t["hash"] not in before]

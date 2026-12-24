@@ -627,6 +627,16 @@ def resolve_torrent_url(rom: dict[str, Any]) -> str | None:
     return None
 
 
+def wait_for_hash(client, infohash: str, timeout: float = 30.0) -> str | None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        hashes = {str(t.get("hash", "")).lower() for t in client.list_torrents()}
+        if infohash in hashes:
+            return infohash
+        time.sleep(0.5)
+    return None
+
+
 def wait_for_files(client, infohash: str, timeout: float = 120.0) -> list[dict[str, Any]]:
     deadline = time.monotonic() + timeout
     files: list[dict[str, Any]] = []
@@ -694,7 +704,23 @@ def cmd_download(args: argparse.Namespace) -> None:
     client = qbt.QbtClient(qbt_url, username=args.user or os.environ.get("QBT_USER", ""), password=qbt_password(args))
     client.login()
 
-    infohash = client.add_paused(source, category=args.category or "", savepath=args.savepath or "")
+    expected_hash = None
+    m_hash = re.search(r"btih:([0-9a-fA-F]{40})", rom.get("magnet") or "")
+    if m_hash:
+        expected_hash = m_hash.group(1).lower()
+
+    try:
+        infohash = client.add_paused(source, category=args.category or "", savepath=args.savepath or "")
+    except RuntimeError as exc:
+        # qBittorrent rechaza duplicados: si el torrent ya esta, seguimos con su hash
+        current = {str(t.get("hash", "")).lower() for t in client.list_torrents()} if expected_hash else set()
+        if expected_hash and expected_hash in current:
+            infohash = expected_hash
+            payload["warning"] = f"El torrent ya estaba en qBittorrent: {exc}"
+        else:
+            raise
+    if not infohash and expected_hash:
+        infohash = wait_for_hash(client, expected_hash)
     if not infohash:
         raise RuntimeError("qBittorrent no devolvio hash para el torrent anadido")
     files = wait_for_files(client, infohash)

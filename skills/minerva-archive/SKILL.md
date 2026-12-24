@@ -104,9 +104,11 @@ python3 scripts/qbt_selective.py --url "$QBT_URL" --user "$QBT_USER" --pass-file
 - `No encontre '<archivo>' entre los N archivos de <hash>`: el torrent de la colección no contiene ese nombre; revisa con `qbt_selective.py files <HASH> --match "<texto>"`.
 - `torrentUrl` viene `null` en la ficha JSON: es normal, el script lee el enlace del `.torrent` del HTML de `/rom?id=`.
 - Ficha sin `magnet`: ese ROM no tiene torrent asociado (`so_id` nulo); elige otro resultado.
+- `warning: El torrent ya estaba en qBittorrent`: el add fallo por duplicado y el script reutiliza el torrent existente por su infohash. No es un error.
 
 ## Verificación
 
 - `search --json`: `found: true` con `matches` no vacío, o `found: false` con al menos una lista de `alternatives`.
 - `download --dry-run --json`: `ok: true` y `torrent_url` con extensión `.torrent` (o `magnet`).
+- Compatibilidad qBittorrent 5.3: login `204` sin cuerpo y `torrents/add` `202` con JSON (`pending_count`/`failure_count`); el cliente acepta ambos.
 - `download ... --json`: `ok: true`, `selected.index` numérico, `skipped_count == total_files - 1` y `started` acorde al flag.
