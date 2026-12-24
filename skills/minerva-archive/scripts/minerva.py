@@ -55,7 +55,16 @@ def _request(url: str, timeout: int = 30, as_json: bool = True) -> Any:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = resp.read()
             text = body.decode("utf-8", errors="replace")
-            return json.loads(text) if as_json else text
+            if not as_json:
+                return text
+            try:
+                return json.loads(text)
+            except ValueError as exc:
+                if tokens > 0 and (text.lstrip()[:1] not in ("[", "{")):
+                    tokens -= 1
+                    time.sleep(2.0)
+                    continue
+                raise RuntimeError(f"Minerva devolvio una respuesta no JSON en {url}: {text[:120]!r}") from exc
         except urllib.error.HTTPError as exc:
             if exc.code == 429 and tokens > 0:
                 retry = exc.headers.get("Retry-After") if exc.headers else None
