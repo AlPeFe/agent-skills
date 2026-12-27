@@ -1,0 +1,99 @@
+/* draw style. Cambia las variables y las rutas de las fuentes según el proyecto. */
+@font-face { font-family: 'Pen'; src: url('fonts/ReenieBeanie.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hand'; src: url('fonts/ShantellSans.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
+
+:root { --paper: #f2eee3; --ink: #18161b; --red: #d8321f; --muted: #5d5861; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .17 0 0 0 0 .12 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font: 18px/1.6 'Hand', cursive;
+  overflow-x: clip;
+}
+.sk { width: min(1280px, 100% - 40px); margin-inline: auto; }
+.sk a { color: inherit; text-decoration: underline wavy var(--red); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.sk a:hover { color: var(--red); }
+.sk a:focus-visible, .sk button:focus-visible { outline: 2px dashed var(--red); outline-offset: 4px; }
+.sk svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.sk h1, .sk h2 { font-family: 'Pen', cursive; font-weight: 400; -webkit-text-stroke: 0.012em currentColor; }
+
+.sk-hello { min-height: 82svh; display: flex; flex-direction: column; justify-content: center; }
+.sk h1 { font-size: clamp(72px, 13.5vw, 196px); line-height: 1.02; }
+.sk-mark { position: relative; display: inline-block; white-space: nowrap; }
+.sk .sk-circle { position: absolute; left: -9%; top: -6%; width: 118%; height: 112%; color: var(--red); pointer-events: none; }
+.sk .sk-under { position: absolute; left: -1%; bottom: -0.1em; width: 102%; height: 0.24em; color: var(--red); pointer-events: none; }
+.sk-circle path, .sk-under path { stroke-width: 4.5; }
+.sk-jump { align-self: flex-end; margin: 40px 27% 0 0; font: 400 34px/1.1 'Pen', cursive; text-align: right; }
+.sk .sk-arrow { display: block; width: 66px; margin: 6px 0 0 auto; color: var(--red); }
+
+/* notas repartidas, no en columnas iguales */
+.sk-notes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 24px; padding-block: 40px 120px; }
+.sk-note h2 { font-size: 58px; line-height: 1; margin-bottom: 12px; }
+.n1 { grid-column: 2 / 10; font-size: clamp(24px, 3vw, 40px); line-height: 1.45; }
+.n2 { grid-column: 7 / 12; margin-top: 60px; }
+.n3 { grid-column: 2 / 6; margin-top: 80px; }
+
+.sk-board h2 { font-size: clamp(90px, 14vw, 200px); line-height: 0.9; margin-bottom: 26px; }
+.sk-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px 18px; align-items: start; }
+.sk-shot { position: relative; grid-column: span 4; }
+.sk-shot:nth-child(5n + 1) { grid-column: 1 / 9; }
+.sk-shot:nth-child(5n + 2) { grid-column: 9 / 13; margin-top: 60px; }
+.sk-shot:nth-child(5n + 3) { grid-column: 2 / 12; }
+.sk-shot:nth-child(5n + 4), .sk-shot:nth-child(5n) { grid-column: span 6; }
+.sk-shot button { display: block; position: relative; width: 100%; border: 0; background: none; cursor: zoom-in; color: var(--ink); }
+.sk-shot img { display: block; width: 100%; height: auto; }
+.sk .sk-frame { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); pointer-events: none; }
+.sk-frame path { stroke-width: 2.6; }
+.sk-frame .thin { stroke-width: 1.2; }
+.sk-shot figcaption { font: 400 22px/1.1 'Pen', cursive; color: var(--muted); padding: 9px 2px 0; }
+.sk .sk-star { position: absolute; right: -18px; top: -18px; width: 66px; color: var(--red); z-index: 3; pointer-events: none; }
+.sk-star path { stroke-width: 6; }
+.tape { position: absolute; top: -13px; left: 42%; width: 108px; height: 30px; background: rgba(214, 196, 140, 0.62); transform: rotate(3deg); z-index: 3; pointer-events: none; }
+
+.sk-bye { min-height: 100svh; padding-top: 140px; text-align: center; }
+.sk-bye h2 { font-size: clamp(110px, 22vw, 300px); line-height: 0.9; }
+
+/* lo que se queda encima del scroll: tapa la vista, no los clics */
+.sk-shout { position: fixed; z-index: 20; left: -1vw; bottom: -2vh; font: 400 clamp(110px, 23vw, 340px)/0.8 'Pen', cursive; color: var(--red); -webkit-text-stroke: 0.028em var(--red); pointer-events: none; }
+.sk-shout.is-writing { animation: sk-write 0.55s steps(14) both; }
+@keyframes sk-write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -10% -20% 0); } }
+.sk-buddy { position: fixed; z-index: 21; right: -6px; bottom: -10px; width: clamp(120px, 19vw, 270px); pointer-events: none; }
+.sk-say { width: max-content; max-width: 100%; margin: 0 0 4px; padding: 8px 12px 12px; font: 400 clamp(26px, 2.6vw, 38px)/1 'Pen', cursive; text-align: center; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 48% 52% 46% 54% / 58% 50% 50% 42%; }
+.sk .sk-creature { display: block; width: 100%; }
+.sk-creature .fill { fill: var(--paper); }
+.sk-creature .eyes circle { fill: var(--paper); }
+.sk-creature .eyes .pupil { fill: var(--ink); stroke: none; }
+
+/* temblor: tres dibujos del mismo trazo */
+.sk .f { visibility: hidden; animation: sk-boil 0.6s steps(1) infinite; }
+.sk .f2 { animation-delay: -0.4s; }
+.sk .f3 { animation-delay: -0.2s; }
+@keyframes sk-boil { 0% { visibility: visible; } 33.34%, 100% { visibility: hidden; } }
+
+.sk-view { margin: auto; width: min(1500px, 96vw); max-width: 96vw; max-height: 96svh; padding: 14px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); }
+.sk-view::backdrop { background: rgba(24, 22, 27, 0.86); }
+.sk-view figure { text-align: center; }
+.sk-view img { display: block; margin: 0 auto; max-width: 100%; max-height: calc(96svh - 130px); }
+.sk-view figcaption { font: 400 26px/1.2 'Pen', cursive; padding-top: 6px; }
+.sk-view-nav { display: flex; justify-content: center; gap: 40px; }
+.sk-view button { white-space: nowrap; border: 0; background: none; color: inherit; font: 400 32px/1.2 'Pen', cursive; cursor: pointer; padding: 4px 8px; }
+.sk-view button:hover { color: var(--red); }
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .sk { width: calc(100% - 28px); }
+  .sk-notes { display: block; }
+  .sk-note { margin: 0 0 56px; }
+  .n2 { margin-left: 14%; }
+  .sk-jump { margin-right: 6%; }
+  .sk-shot.sk-shot { grid-column: 1 / -1; margin-top: 0; }
+  .sk .sk-star { right: -6px; width: 56px; }
+  .sk-shout { font-size: 104px; }
+  .sk-buddy { width: 108px; }
+  .sk-say { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk .f { animation: none; }
+  .sk .f1 { visibility: visible; }
+  .sk-shout.is-writing { animation: none; }
+}
