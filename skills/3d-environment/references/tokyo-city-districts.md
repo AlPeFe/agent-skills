@@ -1,4 +1,4 @@
-# Tokio y grandes ciudades japonesas — libro de barrios, tipologías y edificios históricos
+# Tokio y grandes ciudades japonesas: libro de barrios, tipologías y edificios históricos
 
 Este documento da al agente **material de referencia concreto** para que una calle no sea una
 repetición de cajas con toldo. La regla es: cada distrito se construye mezclando **2–3 barrios
@@ -154,7 +154,7 @@ detalles pintados.
 - **Casas de madera de Yanaka/Asakusa**, **kissaten de los años 20–30**, **sentō con
   chimenea** (Taishō/Shōwa temprano).
 
-### Shōwa (1926–1989) — la época del juego (2005) mira sobre todo a 1950–1980
+### Shōwa (1926–1989): la época del juego (2005) mira sobre todo a 1950–1980
 - **Shotengai de posguerra**: marquesina cubierta con estructura de acero, rótulos pintados,
   toldos, tiendas de 2–3 plantas, cables, bicicletas. Es el ADN de Asakusa, Ōsu, Yanaka Ginza.
 - **Kissaten Shōwa**: fachada de madera/ladrillo, letrero vertical, cortina, menú en la

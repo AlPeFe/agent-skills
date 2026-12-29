@@ -1,11 +1,18 @@
 ---
 name: ayn-thor
-description: Patrones bajo demanda para configurar, auditar, asegurar y actualizar una consola AYN Thor con un agente vía ADB por Wi-Fi o USB, o en modo guiado sin conexión siguiendo las guías de RGC y Joey. Activar cuando el usuario pida revisar su Thor, prepararla desde cero, actualizar apps/drivers, hacer backup de partidas o resolver fallos frecuentes.
+description: >-
+  Patrones bajo demanda para configurar, auditar, asegurar y actualizar una consola AYN Thor
+  con un agente vía ADB por Wi-Fi o USB, o en modo guiado sin conexión siguiendo las guías de
+  RGC y Joey. Activar cuando el usuario pida revisar su Thor, prepararla desde cero, actualizar
+  apps/drivers, hacer backup de partidas o resolver fallos frecuentes. No usar para teléfonos,
+  tablets o Android TV genéricos que no sean una AYN Thor (usar android-debloat).
 ---
 
 # AYN Thor
 
 Playbooks bajo demanda para operar sobre una AYN Thor mediante ADB (Wi-Fi o USB) o en modo guiado sin conectar la consola. Todas las instalaciones automatizadas usan exclusivamente las fuentes listadas en [resources/catalog.json](resources/catalog.json).
+
+**Cuándo NO usar:** para limpieza, diagnóstico o debloat de teléfonos, tablets o Android TV genéricos que no sean una AYN Thor, usar `android-debloat`. Para auditoría AppSec de código o `AndroidManifest.xml`, usar `security-audit`.
 
 ## Archivos de esta skill
 

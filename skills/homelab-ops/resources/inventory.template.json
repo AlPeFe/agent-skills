@@ -1,0 +1,65 @@
+{
+  "$schema_version": 1,
+  "notes": "Copia este archivo fuera del repositorio en ~/.config/homelab-ops/inventory.json con permisos chmod 600. No guardes contraseñas, claves privadas ni tokens.",
+  "hosts": {
+    "homelab": {
+      "ssh_alias": "homelab",
+      "address": "192.0.2.10",
+      "role": "server",
+      "hardware": "Mini PC 4-core",
+      "ram_budget_gb": 16,
+      "ram_warn_used_pct": 80,
+      "orchestrator": [
+        "k3s",
+        "docker",
+        "opentofu",
+        "cloudflared"
+      ],
+      "protected_services": [
+        {
+          "name": "critical-daemon",
+          "kind": "systemd",
+          "reason": "Servicio principal del nodo. Prohibido detener, reiniciar o modificar sin confirmación explícita."
+        }
+      ],
+      "zero_trust": {
+        "enabled": true,
+        "provider": "cloudflare-access",
+        "domains": [
+          "*.apps.example.com"
+        ],
+        "skip_redundant_app_auth": true
+      },
+      "telemetry": {
+        "provider": "signoz",
+        "enabled": false,
+        "url": "https://telemetry.apps.example.com"
+      },
+      "nas_mounts": [
+        {
+          "host": "nas.example.local",
+          "protocol": "smb",
+          "spindown_safe": true,
+          "mount_options": [
+            "noatime",
+            "x-systemd.automount",
+            "x-systemd.idle-timeout=300"
+          ],
+          "avoid_polling": true
+        }
+      ]
+    },
+    "workstation": {
+      "ssh_alias": "localhost",
+      "local": true,
+      "role": "desktop",
+      "protected_services": [
+        {
+          "name": "gpu-undervolt-daemon",
+          "kind": "systemd",
+          "reason": "Control de voltaje de GPU. No detener ni modificar sin confirmación explícita."
+        }
+      ]
+    }
+  }
+}

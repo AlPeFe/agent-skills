@@ -611,23 +611,23 @@ def run_self_test() -> int:
     assert plan[0]["action"] == "update"
     assert plan[1]["action"] == "manual_or_obtainium"
 
-    # 6. Selección de seriales USB y Wi-Fi (IP:puerto y mDNS TLS)
+    # 6. Selección de seriales USB y Wi-Fi (IP:puerto RFC 5737 y mDNS TLS)
     usb_out = "List of devices attached\nTHOR12345\tdevice\n"
     assert pick_adb_serial(usb_out, None) == ("THOR12345", None)
-    wifi_ip_out = "List of devices attached\n192.168.1.50:41235\tdevice\n"
-    assert pick_adb_serial(wifi_ip_out, None) == ("192.168.1.50:41235", None)
-    assert pick_adb_serial(wifi_ip_out, "192.168.1.50:41235") == ("192.168.1.50:41235", None)
+    wifi_ip_out = "List of devices attached\n192.0.2.50:41235\tdevice\n"
+    assert pick_adb_serial(wifi_ip_out, None) == ("192.0.2.50:41235", None)
+    assert pick_adb_serial(wifi_ip_out, "192.0.2.50:41235") == ("192.0.2.50:41235", None)
     wifi_mdns_out = "List of devices attached\nadb-THOR-xyz._adb-tls-connect._tcp\tdevice\n"
     assert pick_adb_serial(wifi_mdns_out, None) == ("adb-THOR-xyz._adb-tls-connect._tcp", None)
     mixed_out = (
         "List of devices attached\n"
         "THOR12345\tdevice\n"
-        "192.168.1.50:41235\tdevice\n"
+        "192.0.2.50:41235\tdevice\n"
         "adb-THOR-xyz._adb-tls-connect._tcp\tdevice\n"
     )
     assert pick_adb_serial(mixed_out, None)[0] is None
     assert pick_adb_serial(mixed_out, "adb-THOR-xyz._adb-tls-connect._tcp") == ("adb-THOR-xyz._adb-tls-connect._tcp", None)
-    assert pick_adb_serial(mixed_out, "192.168.1.99:41235")[0] is None
+    assert pick_adb_serial(mixed_out, "192.0.2.99:41235")[0] is None
 
     print("SELF-TEST OK: thor_update.py (6/6 escenarios verificados)")
     return 0

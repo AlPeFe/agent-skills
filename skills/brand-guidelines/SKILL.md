@@ -3,7 +3,9 @@ name: brand-guidelines
 description: >-
   Flujo ligero de branding bajo demanda para cargar, aplicar y validar identidad visual, tokens y
   tono de voz en UI o copy. Para la marca alpefe / polaper usa AlPeFe/brand como fuente única de
-  verdad (BRAND.md, tokens y fuentes locales).
+  verdad (BRAND.md, tokens y fuentes locales). No usar para auditar slop genérico de interfaces
+  (usar ui-unslop), comparar variantes visuales ambiguas (usar visual-change-variants) ni páginas
+  editoriales dibujadas a mano (usar draw-style).
 ---
 
 # Branding bajo demanda (brand-guidelines)
@@ -14,6 +16,11 @@ Esta skill cubre dos casos:
 
 No mezclar reglas de marca en el prompt global ni en `AGENTS.md`: mantenerlas bajo demanda (progressive disclosure).
 
+## Cuándo NO usar
+- Auditar o corregir estética genérica de IA en pantallas o componentes: usar `ui-unslop`.
+- Comparar 2 a 4 direcciones visuales ante una petición ambigua: usar `visual-change-variants` (aplicando los tokens de la marca).
+- Diseñar páginas editoriales o "about me" dibujadas a mano: usar `draw-style`.
+
 ## 1. Marca `alpefe` / `polaper` (fuente única de verdad)
 
 Toda la definición normativa y los assets compartidos viven en [AlPeFe/brand](https://github.com/AlPeFe/brand):
@@ -21,6 +28,7 @@ Toda la definición normativa y los assets compartidos viven en [AlPeFe/brand](h
 - Especificación normativa para IA y líneas de producto (`OPT`, `DEV`, `AGT`, `ARC`): `BRAND.md` (`https://raw.githubusercontent.com/AlPeFe/brand/main/BRAND.md`).
 - Tokens oficiales: `tokens/tokens.json` (`https://raw.githubusercontent.com/AlPeFe/brand/main/tokens/tokens.json`) y `tokens/tokens.css` (Putty Stone `#D9DAD3` / Anodized Charcoal `#161715`, foco `#2B7DE9` / `#5AA2FF`, LED `#2AA36B` / `#49D18E` y micro-pills).
 - Fuentes 100% locales (SIL OFL 1.1, cero Google Fonts): web `.woff2` en `assets/fonts/` (`ark-pixel-12px-latin.woff2` ~12 KB + 5 estilos de `OpenMono`), instalables `.ttf` en `assets/fonts/desktop/` y licencias en `assets/fonts/licenses/`.
+- **Marca personal vs. subproductos**: el símbolo `Matrix 3x3` es la marca personal de `alpefe` / `polaper`, **no** un logotipo obligatorio para cada subproducto. Cada subproducto debe usar un icono SVG minimalista propio y semántico, adaptado a los tokens de color y trazo de la marca.
 
 Antes de tocar UI o copy en un producto de `alpefe` / `polaper`, leer `BRAND.md` y `tokens/tokens.json` de `AlPeFe/brand` (o los tokens ya copiados en el repo del producto).
 
@@ -50,3 +58,11 @@ python3 scripts/check_brand.py --tokens <ruta/a/tokens.json> <archivos-tocados..
 ```
 
 El script falla con exit code `1` si detecta colores hex hardcodeados fuera de `tokens.json` y muestra `archivo:línea` para corregirlos antes de dar la tarea por hecha.
+
+Para validar también contraste WCAG 2.1 AA (texto normal `>= 4.5:1`, texto grande o secundario `>= 3.0:1`) entre los pares claro/oscuro definidos en `tokens.json`, añadir `--check-contrast` (puede ejecutarse solo, con `--json` o junto a la lista de archivos):
+
+```bash
+python3 scripts/check_brand.py --tokens <ruta/a/tokens.json> --check-contrast
+python3 scripts/check_brand.py --tokens <ruta/a/tokens.json> --check-contrast --json <archivos-tocados...>
+python3 scripts/check_brand.py --self-test
+```

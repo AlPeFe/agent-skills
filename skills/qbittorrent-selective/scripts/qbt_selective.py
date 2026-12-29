@@ -349,20 +349,22 @@ def match_files(
     exts: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Filter torrent files by query keywords, optional extension, and optional language.
+    Preserves each file's original torrent index before filtering.
     Returns (exact_matches, language_fallback_matches).
     """
     tokens = [t.lower() for t in re.split(r"\s+", (query or "").strip()) if t]
     ext_set = {e.lower() if e.startswith(".") else "." + e.lower() for e in (exts or []) if e}
 
     base_matches: list[dict[str, Any]] = []
-    for f in files:
+    for orig_idx, f in enumerate(files):
         name = f.get("name", "")
         low = name.lower()
         if tokens and not all(tok in low for tok in tokens):
             continue
         if ext_set and Path(name).suffix.lower() not in ext_set:
             continue
-        base_matches.append(f)
+        row = f if "index" in f else {**f, "index": orig_idx}
+        base_matches.append(row)
 
     if not lang:
         return base_matches, []
@@ -462,21 +464,25 @@ def cmd_add_paused(args: argparse.Namespace) -> None:
 
 def cmd_files(args: argparse.Namespace) -> None:
     c = make_client(args)
-    files = c.torrent_files(args.hash)
+    raw_files = c.torrent_files(args.hash)
+    files = [
+        (f if "index" in f else {**f, "index": orig_idx})
+        for orig_idx, f in enumerate(raw_files)
+    ]
     exts = [e.strip() for e in args.ext.split(",")] if args.ext else None
     exact, alternatives = match_files(files, query=args.match, lang=args.lang, exts=exts)
 
     def slim(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return [
             {
-                "index": r.get("index", idx),
+                "index": r["index"],
                 "name": r.get("name", ""),
                 "size": r.get("size", 0),
                 "size_human": fmt_size(r.get("size", 0)),
                 "priority": r.get("priority", 0),
                 "progress_pct": round(r.get("progress", 0.0) * 100, 1),
             }
-            for idx, r in enumerate(rows)
+            for r in rows
         ]
 
     shown_exact = slim(exact[: args.limit])
@@ -624,6 +630,143 @@ def cmd_kivotos_scan(args: argparse.Namespace) -> None:
     emit(data, args.json, f"kivotos scan result: {json.dumps(data, ensure_ascii=False)}")
 
 
+def run_self_test(as_json: bool = False) -> int:
+    """Offline deterministic self-tests for parsing, filtering, index preservation, and API v5 client."""
+    import http.server
+    import tempfile
+    import threading
+
+    passed: list[str] = []
+
+    # 1. Magnet hash parsing (hex + base32 + invalid)
+    hex_hash = "a" * 40
+    assert parse_magnet_hash(f"magnet:?xt=urn:btih:{hex_hash.upper()}&dn=demo") == hex_hash
+    b32 = base64.b32encode(bytes.fromhex(hex_hash)).decode("ascii")
+    assert parse_magnet_hash(f"magnet:?xt=urn:btih:{b32}") == hex_hash
+    assert parse_magnet_hash("https://example.invalid/file.torrent") is None
+    passed.append("magnet_hash")
+
+    # 2. Bencode .torrent infohash extraction
+    info_dict = b"d4:name8:demo.iso12:piece lengthi16384e6:pieces0:e"
+    torrent_bytes = b"d4:info" + info_dict + b"e"
+    expected_ih = hashlib.sha1(info_dict).hexdigest()
+    with tempfile.TemporaryDirectory() as td:
+        tp = Path(td) / "demo.torrent"
+        tp.write_bytes(torrent_bytes)
+        assert torrent_file_infohash(tp) == expected_ih
+    passed.append("torrent_infohash")
+
+    # 3. Original index preservation before filtering (regression for cmd_files/match_files)
+    unindexed_files = [
+        {"name": "Pack/Alpha (USA).iso", "size": 1024},
+        {"name": "Pack/Beta (Japan).iso", "size": 2048},
+        {"name": "Pack/Beta (Spain).iso", "size": 4096},
+        {"name": "Pack/Beta (Spain).txt", "size": 128},
+    ]
+    exact, alts = match_files(unindexed_files, query="beta", lang="es", exts=[".iso"])
+    assert len(exact) == 1 and exact[0]["index"] == 2, f"Expected original index 2, got {exact}"
+    assert len(alts) == 1 and alts[0]["index"] == 1, f"Expected alt original index 1, got {alts}"
+
+    no_es, fallback_alts = match_files(unindexed_files, query="alpha", lang="es", exts=[".iso"])
+    assert no_es == [] and len(fallback_alts) == 1 and fallback_alts[0]["index"] == 0
+    passed.append("match_files_preserves_index")
+
+    # 4. QbtClient mock HTTP v5 server (204 login, 202 JSON add, filePrio, stop/start)
+    calls: list[tuple[str, str]] = []
+
+    class _MockQbt(http.server.BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: Any) -> None:
+            return
+
+        def do_GET(self) -> None:  # noqa: N802
+            parsed = urllib.parse.urlparse(self.path)
+            if parsed.path == "/api/v2/app/webapiVersion":
+                body = b"2.11.2"
+            elif parsed.path == "/api/v2/app/version":
+                body = b"v5.0.3"
+            elif parsed.path == "/api/v2/torrents/info":
+                body = json.dumps([{"hash": hex_hash, "name": "Pack", "state": "stoppedDL", "size": 7168}]).encode()
+            elif parsed.path == "/api/v2/torrents/files":
+                body = json.dumps(unindexed_files).encode()
+            else:
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8", errors="replace")
+            calls.append((self.path, raw))
+            if self.path == "/api/v2/auth/login":
+                self.send_response(204)
+                self.end_headers()
+                return
+            if self.path == "/api/v2/torrents/add":
+                self.send_response(202)
+                self.end_headers()
+                self.wfile.write(json.dumps({"added_torrent_ids": [hex_hash], "pending_count": 0}).encode())
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"Ok.")
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _MockQbt)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        client = QbtClient(base, username="demo", password="pw")
+        client.login()
+        assert client.is_v5_api is True
+        assert client.app_version() == "v5.0.3"
+        added_hash = client.add_paused(f"magnet:?xt=urn:btih:{hex_hash}")
+        assert added_hash == hex_hash
+
+        # Verify cmd_select applies stop -> filePrio 0 -> filePrio 1 -> start
+        ns_sel = argparse.Namespace(
+            url=base, user="demo", pass_file=None, hash=hex_hash, indices="2", priority=1, start=True, json=True
+        )
+        old_stdout = sys.stdout
+        import io
+
+        buf = io.StringIO()
+        try:
+            sys.stdout = buf
+            cmd_select(ns_sel)
+        finally:
+            sys.stdout = old_stdout
+        sel_out = json.loads(buf.getvalue())
+        assert sel_out["ok"] is True and sel_out["selected"][0]["index"] == 2 and sel_out["skipped_count"] == 3
+
+        # Verify cmd_files returns original index 2 even without "index" field in API response
+        ns_files = argparse.Namespace(
+            url=base, user="demo", pass_file=None, hash=hex_hash, match="beta", lang="es", ext=".iso", limit=10, json=True
+        )
+        buf2 = io.StringIO()
+        try:
+            sys.stdout = buf2
+            cmd_files(ns_files)
+        finally:
+            sys.stdout = old_stdout
+        files_out = json.loads(buf2.getvalue())
+        assert files_out["matches"][0]["index"] == 2, f"cmd_files lost index: {files_out}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert any(p == "/api/v2/torrents/stop" for p, _ in calls)
+    assert any(p == "/api/v2/torrents/start" for p, _ in calls)
+    passed.append("qbt_v5_client_and_cmds")
+
+    payload = {"ok": True, "mode": "self-test", "tests_passed": passed, "count": len(passed)}
+    emit(payload, as_json, f"SELF-TEST OK: qbt_selective.py ({len(passed)}/{len(passed)} escenarios verificados)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="Output JSON")
@@ -636,8 +779,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--url", help="qBittorrent WebUI base URL (or env QBT_URL)")
     p.add_argument("--user", help="qBittorrent username (or env QBT_USER)")
     p.add_argument("--pass-file", help="Path to file containing qBittorrent password (or env QBT_PASS)")
+    p.add_argument("--self-test", action="store_true", help="Run offline deterministic self-tests")
 
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd", required=False)
 
     sp = sub.add_parser("ping", parents=[common], help="Verify qBittorrent WebUI login and API version")
     sp.set_defaults(func=cmd_ping)
@@ -690,6 +834,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if getattr(args, "self_test", False):
+        return run_self_test(as_json=getattr(args, "json", False))
+    if not getattr(args, "cmd", None):
+        parser.error("the following arguments are required: cmd (or use --self-test)")
     try:
         args.func(args)
         return 0

@@ -1,0 +1,7 @@
+{
+  "commands": [
+    "dotnet build --nologo"
+  ],
+  "timeout": 120,
+  "checkBrand": false
+}

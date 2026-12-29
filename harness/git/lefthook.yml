@@ -13,8 +13,41 @@ pre-commit:
     unslop-docs:
       glob: "*.md"
       run: |
-        if [ -f "$HOME/.agents/skills/unslop/scripts/check_slop.py" ]; then
-          python3 "$HOME/.agents/skills/unslop/scripts/check_slop.py" {staged_files}
+        script="$HOME/.agents/skills/unslop/scripts/check_slop.py"
+        [ -f "skills/unslop/scripts/check_slop.py" ] && script="skills/unslop/scripts/check_slop.py"
+        if [ -f "$script" ]; then
+          files=""
+          for f in {staged_files}; do
+            [ "$f" = "skills/unslop/SKILL.md" ] && continue
+            files="$files \"$f\""
+          done
+          if [ -n "$files" ]; then
+            eval "python3 \"$script\" $files"
+          fi
+        fi
+    ui-unslop:
+      glob: "*.{html,css,scss,jsx,tsx,razor,vue,svelte,astro}"
+      run: |
+        script="$HOME/.agents/skills/ui-unslop/scripts/check_ui_slop.py"
+        [ -f "skills/ui-unslop/scripts/check_ui_slop.py" ] && script="skills/ui-unslop/scripts/check_ui_slop.py"
+        if [ -f "$script" ]; then
+          files=""
+          for f in {staged_files}; do
+            case "$f" in
+              skills/draw-style/*) continue ;;
+            esac
+            files="$files \"$f\""
+          done
+          if [ -n "$files" ]; then
+            eval "python3 \"$script\" $files"
+          fi
+        fi
+    security-audit:
+      run: |
+        script="$HOME/.agents/skills/security-audit/scripts/audit_repo.py"
+        [ -f "skills/security-audit/scripts/audit_repo.py" ] && script="skills/security-audit/scripts/audit_repo.py"
+        if [ -f "$script" ]; then
+          python3 "$script" --fail-on high .
         fi
 
 commit-msg:
@@ -35,3 +68,40 @@ pre-push:
           echo "Error: la rama '$branch' tiene clave Jira. Renombrarla o usar ALLOW_JIRA_BRANCH=1."
           exit 1
         fi
+    private-inventory-leak:
+      run: |
+        python3 - <<'PY'
+        import importlib.util, sys
+        from pathlib import Path
+
+        candidates = [
+            Path("harness/scripts/pre_tool_guard.py"),
+            Path.home() / ".agents" / "harness" / "scripts" / "pre_tool_guard.py",
+        ]
+        guard_path = next((p for p in candidates if p.is_file()), None)
+        if not guard_path:
+            sys.exit(0)
+
+        spec = importlib.util.spec_from_file_location("pre_tool_guard", guard_path)
+        mod = importlib.util.module_from_spec(spec)
+        assert spec and spec.loader
+        spec.loader.exec_module(mod)
+
+        inv = mod.load_inventory()
+        markers = mod.extract_private_markers(inv)
+        if not markers:
+            sys.exit(0)
+
+        cwd = Path.cwd()
+        is_pub, slug = mod.is_public_github_repo(cwd, inv)
+        if not is_pub:
+            sys.exit(0)
+
+        hit = mod.scan_git_diff_for_markers(cwd, markers, is_push=True)
+        if hit:
+            print(
+                f"Error: fuga de datos privados de inventory.json en {hit} hacia repo público ({slug}).",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        PY

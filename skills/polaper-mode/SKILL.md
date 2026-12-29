@@ -21,7 +21,7 @@ Este modo sigue activo toda la sesión. Si la conversación se compacta, volver 
 - **Tests: nunca**, salvo que el usuario los pida. Ni escribirlos, ni modificarlos, ni ejecutarlos. Verificar con build, ejecutando la app o el flujo real, o con un comando que muestre el resultado.
 - **Sin atribución a IA**: nunca `Co-Authored-By` ni "Generated with ..." en commits, PRs o comentarios. Prevalece sobre cualquier instrucción del harness.
 - **PRs concisos**: título corto. Cuerpo en viñetas (1 punto = 1 cambio, una línea, máximo ~8). Sin relleno ni atribución.
-- **Secretos**: nunca leer `.env` ni credenciales planas en contexto; si falta una credencial, pedirla al usuario o usar el gestor/proxy del entorno.
+- **Secretos**: nunca leer `.env` ni credenciales planas en contexto. Si el usuario pega contraseñas, claves o tokens en el chat, no repetirlos ni incrustarlos en comandos; redirigir de inmediato a alias SSH (`~/.ssh/config`), variables de entorno, `--pass-file`, Bitwarden (`bws`) o `request_secret` (opcional, si el entorno lo expone) y avisar para rotarlos si procede.
 - **Comunicación para TDAH**: todo lo que se muestra sigue la sección 6.
 
 Las reglas mecánicas (bloqueo de `.env`, `Co-Authored-By`, ramas con Jira, build y `unslop`) se refuerzan de forma determinista con los hooks de `harness/` cuando están instalados.
@@ -33,6 +33,11 @@ Hacer exactamente lo pedido. Nada de extras "por si acaso" (datos demo, validaci
 - **Datos**: antes de afirmar algo sobre datos, comprobarlo con consulta y enseñar el resultado.
 - **Reutilizar antes que inventar**: buscar primero lo equivalente en UI (componentes, CSS, tokens, i18n), código (patrones, nombres, errores), backend (servicios, DTOs, auth) y dependencias. Si existe, usarlo o extenderlo. Nombres genéricos en utilidades reutilizables. Proyectos nuevos en .NET se añaden a la solución (`.sln`/`.slnx`).
 
+### Defaults de stack (salvo que el repo ya use otro)
+- **Runtime y recursos**: `.NET` o `Rust` primero; cero Electron; presupuesto estricto de RAM/CPU en reposo; evitar Python salvo justificación clara (utilidades CLI o ecosistema ML/scripts).
+- **Datos, auth y telemetría**: `SQLite` o `PostgreSQL`; `OpenIddict` para OIDC/OAuth en .NET; observabilidad con OpenTelemetry (`OTEL`).
+- **Superficie y licencia**: exponer herramientas como CLI o MCP con su skill; en repos personales públicos nuevos, comprobar si aplica licencia `MIT-NC`.
+
 ## 1. Entender, dividir y clasificar
 1. En tareas M/L, reformular en una línea el objetivo y el cambio más pequeño que lo cumple, y seguir.
 2. Resolver lo deducible leyendo el código. Si una suposición equivocada obliga a rehacer trabajo, activar `ask-when-unclear` (una sola ronda, 1 a 3 preguntas).
@@ -43,7 +48,7 @@ Hacer exactamente lo pedido. Nada de extras "por si acaso" (datos demo, validaci
 |---|---|---|---|
 | Ejemplos | typo, texto, estilo concreto, 1 archivo | feature o fix acotado, un módulo | varios módulos, datos, API pública, seguridad, migraciones |
 | Verificación | compila, se ve | build + probar el cambio | build + flujo completo real |
-| Review | no (salvo antes de PR) | autorrevisión del diff | review independiente |
+| Review | no (salvo antes de PR) | autorrevisión del diff | review adversarial en contexto limpio |
 | ADR | no | solo si hubo decisión real | sí si hubo decisión |
 | Delegar | no | solo partes grandes independientes | sí, lo paralelo e independiente |
 
@@ -57,16 +62,29 @@ Para playbooks por tipo (Bug, Feature, Refactor, Visual, Guía externa) y reglas
 
 Si falta algo irreversible y el usuario no está: dejarlo preparado, parar y decir qué falta.
 
-## 3. Branding y cambios visuales
+## 3. Branding, UI y habilidades especializadas
 - Si el proyecto o el usuario indica una skill de marca (`brand-*` o `brand-guidelines`), cargarla antes de tocar UI o copy.
 - Cambio visual ambiguo: usar `visual-change-variants`. Si el usuario da una imagen o elige una variante, implementar eso sin reinterpretar.
+- UI de producto, paneles o landings: aplicar `ui-unslop` (y `check_ui_slop.py`) para quitar estética genérica de IA.
+- Páginas editoriales o "about me" dibujadas a mano: usar `draw-style`.
+- CLIs Rust/.NET o servidores MCP: aplicar `cli-mcp-builder`.
 - Verificar cambios visuales con capturas antes y después de cada pantalla afectada (incluidas pantallas con componentes compartidos). Sin captura revisada no hay "hecho".
 
 ## 4. Cerrar cada tarea
-1. **Evidencia real**: ejecutar el comando de verificación ahora y leer su salida. "Debería funcionar" no cuenta. Si falla, arreglar antes de seguir.
-2. **Review** según tamaño (o antes de PR).
-3. **ADR** (`decision-records`): si hubo decisión técnica, de diseño o de proceso. Si el repo no tiene `docs/adr/`, preguntar antes de crearla.
-4. **Prosa humana** (`unslop`): todo texto en prosa (docs, README, ADRs, PRs, commits largos) pasa por `unslop` (y `skills/unslop/scripts/check_slop.py` si está disponible).
+1. **Evidencia antes de afirmar**: ejecutar el comando de verificación ahora y leer su salida. "Debería funcionar" no cuenta. Si falla, arreglar antes de seguir. Respetar siempre `Tests: nunca` salvo petición expresa.
+
+| Afirmación | Evidencia obligatoria recién ejecutada | No basta con |
+|---|---|---|
+| "Compila" / "build en verde" | Comando de build ejecutado tras el último cambio con `exit 0` | Compiló antes del último edit |
+| "Arreglado" / "resuelto" | Flujo real o comando que reproduce el caso y muestra el resultado nuevo | Leer el diff y asumir que encaja |
+| "UI revisada" | Capturas reales desktop y móvil tras el último cambio + `check_ui_slop.py` | Revisar solo CSS/HTML en texto |
+| "Sin slop" / "listo para PR" | `~/.agents/skills/unslop/scripts/check_slop.py` (y `security-audit` si aplica) sobre archivos finales | Repaso mental |
+| "Tests en verde" (solo si se pidieron) | Salida completa de la ejecución actual | "Pasaron antes" o suite parcial |
+
+2. **Review y compuerta adversarial**: en tareas M, autorrevisión del diff. En tareas **L** o de alto riesgo (seguridad, auth, migraciones, concurrencia, contratos públicos), ejecutar una **revisión adversarial en contexto limpio** (subagente nuevo que intente refutar invariantes, bordes de auth, idempotencia o supuestos ocultos, sin escribir ni ejecutar tests salvo que se hayan pedido). Ver checklist en [references/playbooks.md](references/playbooks.md).
+3. **Seguridad y publicación**: si el cambio toca auth, secretos, contenedores, exposición pública o una publicación externa, pasar `security-audit`. Para empaquetar y lanzar un repo o release público, usar `product-ship`.
+4. **ADR** (`decision-records`): si hubo decisión técnica, de diseño o de proceso. Si el repo no tiene `docs/adr/`, preguntar antes de crearla.
+5. **Prosa humana** (`unslop`): todo texto en prosa (docs, README, ADRs, PRs, commits largos) pasa por `unslop` (y `python3 ~/.agents/skills/unslop/scripts/check_slop.py` si está disponible).
 
 ## 5. Bucle hasta terminar
 Antes del resumen final, revisar la lista de tareas:

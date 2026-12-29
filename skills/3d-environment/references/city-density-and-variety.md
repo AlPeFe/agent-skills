@@ -16,7 +16,7 @@ si un edificio no cumple estas reglas, no pasa QA.
 | **Secundaria** (2 carriles) | 7–9 m | 2,5–3,5 m | 30–40 km/h | Comercio de barrio, rutas de bus |
 | **Local / roside-tai (路側帯)** | 4,5–5,5 m | banda lateral 0,5–0,75 m (sin acera elevada) | 30 km/h | Residencial, shitamachi |
 | **Callejón** | 2,5–4 m | 0 (compartida) | 20–30 km/h | Tráfico vecinal, bicis, peatones |
-| **Shotengai peatonal** | 4–7 m | acera única | — | Comercio, Nakamise, Yanaka Ginza |
+| **Shotengai peatonal** | 4–7 m | acera única | Peatonal | Comercio, Nakamise, Yanaka Ginza |
 
 - Bordillo: 12–15 cm; pendiente transversal 1,5–2 %; radios de esquina 3–6 m (en avenidas
   hasta 9 m).
@@ -87,7 +87,7 @@ Parámetros que **deben** variar por edificio (semilla determinista por `buildin
 
 ### 2.1 Librería de ventanas (mínimo 12 variantes)
 
-1. Corredera aluminio 2 hojas (marco plateado) — la más común.
+1. Corredera aluminio 2 hojas (marco plateado, la más común).
 2. Corredera 4 hojas / ventanal de balcón.
 3. Ventana fija con travesaño horizontal (estilo oficina).
 4. Ventana de guillotina de madera (machiya/kanban).
@@ -113,7 +113,7 @@ Parámetros que **deben** variar por edificio (semilla determinista por `buildin
 3. Puerta de cristal simple con tirador vertical (comercio pequeño).
 4. Puerta de madera con acristalamiento superior (kissaten).
 5. Puerta hikido corredera de madera con kōshi (machiya).
-6. Puerta de chapa enrollable (garaje/taller) — abierta o cerrada.
+6. Puerta de chapa enrollable (garaje/taller, abierta o cerrada).
 7. Puerta metálica de servicio en callejón.
 8. Puerta de reja + buzón (apaato/nagaya).
 9. Portón cochera (vivienda unifamiliar).

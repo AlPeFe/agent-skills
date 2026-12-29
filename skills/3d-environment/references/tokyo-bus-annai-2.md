@@ -1,6 +1,6 @@
-# Tokyo Bus Annai 2 (東京バス案内2) — referencia maestra para el reboot
+# Tokyo Bus Annai 2 (東京バス案内2): referencia maestra para el reboot
 
-Esta es la referencia **north star** del proyecto: el juego objetivo es un reboot espiritual de
+Esta es la referencia **principal** del proyecto: el juego objetivo es un reboot espiritual de
 *Tokyo Bus Annai* (Tokyo Bus Guide), con el listón puesto en **Tokyo Bus Annai 2** (PS2, 2005).
 Cuando una decisión de diseño esté en duda, gana la que acerque más el resultado a la fantasía de
 conducir un autobús de la **Toei Bus** por barrios reales de Tokio en 2005: rutas reconocibles,
@@ -46,7 +46,7 @@ con la colaboración de la **東京都交通局 (Toei)**.
 Las tres rutas no se cruzan entre sí; funcionan como tres "rebanadas" de Tokio con identidad
 propia. Para nuestro mapa compacto, usar estas tres zonas como plantilla de distrito.
 
-### 2.1 反96 — 五反田駅 ⇄ 赤羽橋駅前 (sur / oficinas, embajadas y colinas)
+### 2.1 反96: 五反田駅 ⇄ 赤羽橋駅前 (sur / oficinas, embajadas y colinas)
 
 Recorrido del juego (2005): **五反田駅 → 東五反田 → 御殿山 → 八ツ山橋 → 品川駅高輪口 →
 高輪 → 泉岳寺前 → 魚籃坂下 → 古川橋 → 三ノ橋 → 二ノ橋 → 麻布十番駅前 → 中ノ橋 →
@@ -61,7 +61,7 @@ canónico es 赤羽橋駅前).
 - **Lección de diseño:** una ruta de "avenida" necesita **hitos lejanos** (torre, colina, puente)
   y fachadas offset respecto a la calzada; no todo pueden ser locales comerciales.
 
-### 2.2 早81 — 早大正門 ⇄ 渋谷駅東口 (oeste / estudiantes, rondas y juventud)
+### 2.2 早81: 早大正門 ⇄ 渋谷駅東口 (oeste / estudiantes, rondas y juventud)
 
 Paradas (sentido 渋谷駅東口 → 早大正門, 22 paradas; la variante circular suma 神南一丁目,
 渋谷区役所前, 国立代々木競技場前 y 霞ヶ丘):
@@ -79,7 +79,7 @@ Paradas (sentido 渋谷駅東口 → 早大正門, 22 paradas; la variante circu
 - **Lección de diseño:** la transición **residencial → comercial → gran estación** es el mejor
   arco visual para una ruta de 10–15 minutos; contraste fuerte de densidad y altura.
 
-### 2.3 上23 — 平井駅前 ⇄ 上野松坂屋前 (este / shitamachi y patrimonio)
+### 2.3 上23: 平井駅前 ⇄ 上野松坂屋前 (este / shitamachi y patrimonio)
 
 Paradas (30):
 **上野松坂屋前 – 上野公園山下 – 上野駅前 – 下谷神社前 – 東上野六丁目 – 菊屋橋 –
@@ -105,8 +105,8 @@ Paradas (30):
 
 ## 3. Bus hero: Hino Blue Ribbon × librea Toei Bus
 
-El bus del reboot no debe ser el `NS-355` azul de Nagoya (se conserva como base técnica/de
-flota), sino un **Hino Blue Ribbon** (urbano, 10,5 m × 2,5 m × ~3,0–3,1 m) con librea **Toei Bus**.
+El bus del reboot debe ser un **Hino Blue Ribbon** (urbano, 10,5 m × 2,5 m × ~3,0–3,1 m) con
+librea **Toei Bus** (y no un autobús genérico azul de otra ciudad).
 
 Historia oficial de color de 都営バス (útil para elegir la librea correcta):
 
@@ -223,10 +223,9 @@ Penalizaciones del decomp (señales de tráfico y servicio) que deben tener **so
 
 - Pipeline Blender 5.3 → glTF 2.0 → Godot 4 `gl_compatibility`; texturas PBR `512×512`
   horneadas a albedo + normal/rough, `COLOR_0` AO, árboles alpha-cutout, cielos HDRI 2K CC0.
-- El kit de arquitectura (`nagoya_arch_kit.py`, `nagoya_authentic_pack.py`,
-  `paint_nagoya_weathered_facades.py`) como **base técnica** de muros, huecos y fachadas PBR.
-- La flota japonesa (`veh_jp_*`) como tráfico de fondo; el bus `NS-355` puede quedar como
-  autobús municipal de otra ciudad o base para reskin.
+- El kit modular de arquitectura (muros, huecos retranqueados y fachadas PBR desgastadas) como
+  **base técnica** reutilizable entre distritos.
+- La flota japonesa (`veh_jp_*`) como tráfico de fondo y la base de autobús urbano para reskin a Toei.
 - Los NPCs del punto 5 (skill `3d-character`) como **único canon de personajes**.
 - La manzana Dreamcast/Shenmue (`scene_dreamcast_test`) como prueba de luz diurna brillante;
   no sustituye la dirección Tokio Bus Annai 2, que es urbana, densa y de época.

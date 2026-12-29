@@ -1,0 +1,16 @@
+{
+  "name": "alpefe-agent-skills",
+  "version": "2.0.0",
+  "description": "Skills portables (SKILL.md) y harness determinista en español para Antigravity (T3 Code), Claude Code y agentes compatibles.",
+  "author": {
+    "name": "AlPeFe",
+    "url": "https://github.com/AlPeFe"
+  },
+  "homepage": "https://github.com/AlPeFe/agent-skills",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AlPeFe/agent-skills.git"
+  },
+  "skills": "skills/",
+  "hooks": "harness/antigravity/hooks.json"
+}

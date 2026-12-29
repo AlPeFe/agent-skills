@@ -1,0 +1,7 @@
+{
+  "commands": [
+    "cargo check --all-targets"
+  ],
+  "timeout": 120,
+  "checkBrand": false
+}

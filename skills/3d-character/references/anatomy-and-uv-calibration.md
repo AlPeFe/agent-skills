@@ -1,7 +1,7 @@
 # Anatomy, UV Calibration & Technical Gotchas Reference
 
-Reference parameters distilled from `scripts/build_psx3ds_adult_npc.py` for building
-additional PSX / Dreamcast (*Tokyo Bus Guide / Shenmue*) × Nintendo 3DS NPCs.
+Reference parameters for building grounded PSX / Dreamcast (*Tokyo Bus Guide / Shenmue*) ×
+Nintendo 3DS semi-chibi human NPCs.
 
 ---
 
@@ -73,7 +73,7 @@ z_bot = (
 ## 4. Blender 5.3 & Godot 4 Critical Gotchas
 
 1. **Dual-Material Torso (`Front` + `Back`):**
-   Never call `bm.to_mesh(mesh)` and append the second material afterwards — Blender clamps
+   Never call `bm.to_mesh(mesh)` and append the second material afterwards: Blender clamps
    `material_index` to existing material slots. Always append BOTH `mat_front` and `mat_back`
    to `mesh.materials` and assign `poly.material_index = 1 if is_back else 0` on `mesh.polygons`.
 2. **Smooth Shoulder Slope (Zero Football Pads):**
@@ -83,8 +83,8 @@ z_bot = (
 3. **Vertex-Group Side Filtering & Sleeve Accessory Naming:**
    When isolating left/right arm or leg weights after `ARMATURE_AUTO`, always test:
    `is_left = o.name.endswith("_L") or "_L_" in o.name`
-   **Never** use `"_L" in o.name` — names like `*_LegSkin_R` falsely match `"_L"` and lose all
-   right-leg skinning! Also include `_Sleeve_` (with trailing underscore) in any skinned sleeve
+   **Never** use `"_L" in o.name`: names like `*_LegSkin_R` falsely match `"_L"` and lose all
+   right-leg skinning! Also include `_Sleeve_` (with a trailing `_`) in any skinned sleeve
    attachment name (`*_Sleeve_Armband_L`, `*_Sleeve_CuffJade_R`) so `is_arm` isolates its arm weights cleanly.
 4. **Painted Inner-Collar UV Trimming:**
    If an upper-garment front texture draws a rounded inner back-collar at the very top (`v > 0.90`),

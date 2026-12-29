@@ -1,6 +1,10 @@
 ---
 name: draw-style
-description: Usar cuando se pida una web o página con estilo dibujado a mano (draw, sketch, cuaderno, garabatos, arty, fanzine) o un "about me" con personalidad. Papel, tinta, un color, trazos SVG que tiemblan y algo fijo encima del scroll. No usar para paneles, documentación ni UI de producto densa.
+description: >-
+  Usar cuando se pida una web o página con estilo dibujado a mano (draw, sketch, cuaderno,
+  garabatos, arty, fanzine) o un "about me" con personalidad. Papel, tinta, un color, trazos SVG
+  que tiemblan y algo fijo encima del scroll. No usar para paneles, documentación, UI de producto
+  densa ni auditorías anti-slop de interfaces SaaS/producto (usar ui-unslop).
 ---
 
 # Estilo draw
@@ -10,6 +14,7 @@ Una página que parece un cuaderno: letra manuscrita, trazos propios que vibran 
 ## Antes de empezar
 
 - Si el proyecto ya tiene marca, pregunta si esta página puede salirse de ella. Suele reservarse a una página (about, portfolio, landing personal).
+- Si lo que se busca es limpiar o mejorar una UI de producto, panel o landing SaaS convencional, usa `ui-unslop` en lugar de esta skill.
 - Reúne el contenido real: frases cortas en primera persona, fotos, proyectos, enlaces. No inventes datos.
 
 ## Piezas
@@ -26,7 +31,7 @@ Una página que parece un cuaderno: letra manuscrita, trazos propios que vibran 
 ## Pasos
 
 1. Copia [assets/draw.css](assets/draw.css), [assets/draw.js](assets/draw.js) y `assets/fonts/` al proyecto. Ajusta las rutas y las variables de color.
-2. Genera los trazos. `python3 scripts/sketch.py --demo <carpeta>` crea una página de ejemplo que funciona y sirve de plantilla. Para piezas sueltas: `python3 scripts/sketch.py circle --seed 23`.
+2. Genera los trazos. `python3 scripts/sketch.py --demo <carpeta>` crea una página de ejemplo que funciona y sirve de plantilla. Para piezas sueltas: `python3 scripts/sketch.py circle --seed 23`. Para comprobar el generador: `python3 scripts/sketch.py --self-test`.
 3. Dibuja un personaje propio para este proyecto con `path()` y `boil()`. Que tenga que ver con la persona (su oficio, sus aparatos) y que los ojos sigan el puntero.
 4. Escribe poco. Titulares de dos a seis palabras y párrafos de dos frases. Pasa `unslop` al texto.
 5. Comprueba con capturas reales a 1440 px y 390 px: sin scroll horizontal, la palabra fija cambia en cada sección, los botones no parten línea y el final de página se puede leer entero.

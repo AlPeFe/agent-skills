@@ -2,11 +2,11 @@
   "polaper-safety-guard": {
     "PreToolUse": [
       {
-        "matcher": "read_file|view_file|grep_search|run_command",
+        "matcher": "read_file|view_file|grep_search|find_by_name|run_command|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.agents/harness/scripts/pre_tool_guard.py",
+            "command": "python3 \"$HOME/.agents/harness/scripts/pre_tool_guard.py\"",
             "timeout": 10
           }
         ]
@@ -17,8 +17,26 @@
     "Stop": [
       {
         "type": "command",
-        "command": "python3 ~/.agents/harness/scripts/stop_verify.py",
+        "command": "python3 \"$HOME/.agents/harness/scripts/stop_verify.py\"",
         "timeout": 120
+      }
+    ]
+  },
+  "polaper-prompt-secret-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 \"$HOME/.agents/harness/scripts/prompt_secret_guard.py\"",
+        "timeout": 5
+      }
+    ]
+  },
+  "polaper-session-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 \"$HOME/.agents/harness/scripts/session_context.py\"",
+        "timeout": 5
       }
     ]
   }

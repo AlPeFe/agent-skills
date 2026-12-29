@@ -1,6 +1,9 @@
 ---
 name: decision-records
-description: Usar al completar una tarea o acción que implique una decisión técnica, de arquitectura, diseño o proceso: registrarla como ADR en un archivo .md separado, organizado por tipología.
+description: >-
+  Usar al completar una tarea o acción que implique una decisión técnica, de arquitectura, diseño o
+  proceso: registrarla como ADR en un archivo .md separado, organizado por tipología. No usar para
+  cambios triviales sin decisión real (typos, renombres menores o bugfixes obvios).
 ---
 
 # Registro de decisiones (ADR) por tipología
@@ -53,8 +56,8 @@ Qué problema o necesidad había y qué restricciones aplicaban.
 Qué se decidió, de forma concreta.
 
 ## Alternativas consideradas
-- Opción A — por qué se descartó
-- Opción B — por qué se descartó
+- **Opción A:** por qué se descartó.
+- **Opción B:** por qué se descartó.
 
 ## Consecuencias
 Positivas, negativas y lo que habrá que vigilar o hacer después.

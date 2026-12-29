@@ -1132,9 +1132,147 @@ def cmd_place(args: argparse.Namespace) -> None:
 # --------------------------------------------------------------- cli
 
 
+def run_self_test(as_json: bool = False) -> int:
+    """Autopruebas deterministas offline para Minerva Archive (sin red externa ni qBittorrent real)."""
+    import http.server
+    import tempfile
+    import threading
+
+    passed: list[str] = []
+
+    # 1. Idiomas, etiquetas, titulos y deteccion de manuales
+    assert normalize_lang("español") == "es"
+    assert normalize_lang("castellano") == "es"
+    assert normalize_lang("jp") == "ja"
+    assert tags_of("Chrono Trigger (USA) (En,Es) [1995].zip") >= {"usa", "en", "es"}
+    assert title_of("Chrono Trigger (USA) (Rev 1).zip") == "chrono trigger"
+    assert matches_lang("Game (Spain).zip", None, "es") is True
+    assert matches_lang("Game (Japan).zip", "Japan", "es") is False
+    assert is_manual({"full_path": "./No-Intro/Manuals/Game.pdf"}) is True
+    assert is_manual({"full_path": "./No-Intro/SNES/Game (USA).zip"}) is False
+    passed.append("lang_tags_manuals")
+
+    # 2. Ranking y alias de plataformas
+    good_row = {"name": "Chrono Trigger (USA).zip", "full_path": "./No-Intro/SNES/Chrono Trigger (USA).zip", "group": "No-Intro"}
+    demo_row = {"name": "Chrono Trigger (USA) (Demo) (Proto).zip", "full_path": "./No-Intro/SNES/Chrono Trigger (USA) (Demo) (Proto).zip", "group": "No-Intro"}
+    assert rank_score("Chrono Trigger", good_row) > rank_score("Chrono Trigger", demo_row)
+    assert resolve_console("snes") == "Super Nintendo Entertainment System"
+    assert resolve_console("ps1") == "Sony PlayStation"
+    assert resolve_console("dc") == "Sega Dreamcast"
+    passed.append("ranking_and_consoles")
+
+    # 3. Seleccion de archivo dentro del torrent
+    mock_files = [
+        {"index": 0, "name": "Pack/Other.zip"},
+        {"index": 7, "name": "Pack/No-Intro/SNES/Chrono Trigger (Spain).zip"},
+    ]
+    idx, how = pick_file_index(mock_files, "./No-Intro/SNES/Chrono Trigger (Spain).zip")
+    assert idx == 7 and how == "path", f"Expected (7, 'path'), got {(idx, how)}"
+    idx2, how2 = pick_file_index(mock_files, "./OtherPath/Chrono Trigger (Spain).zip")
+    assert idx2 == 7 and how2 == "basename", f"Expected (7, 'basename'), got {(idx2, how2)}"
+    idx3, how3 = pick_file_index(mock_files, "./Missing.zip")
+    assert idx3 is None and how3 == "not-found"
+    passed.append("pick_file_index")
+
+    # 4. Mapeo consola -> Batocera, rutas host/contenedor y move_to_nas atomico
+    with tempfile.TemporaryDirectory() as td:
+        base = Path(td)
+        dl_root = base / "qbt_downloads"
+        sub_dir = dl_root / "Pack" / "SNES"
+        sub_dir.mkdir(parents=True)
+        src_file = sub_dir / "Game (Spain).zip"
+        src_file.write_bytes(b"rom-payload")
+        roms_root = base / "roms"
+        (roms_root / "snes").mkdir(parents=True)
+
+        old_dl = os.environ.get("QBT_DOWNLOADS_DIR")
+        old_ct = os.environ.get("QBT_CONTAINER_DOWNLOADS")
+        try:
+            os.environ["QBT_DOWNLOADS_DIR"] = str(dl_root)
+            os.environ["QBT_CONTAINER_DOWNLOADS"] = "/downloads"
+            mapped = container_path_to_host("/downloads/Pack/SNES/Game (Spain).zip")
+            assert mapped == src_file
+            assert system_for_console("Super Nintendo Entertainment System", roms_root) == "snes"
+            res = move_to_nas(src_file, roms_root, "snes")
+            assert res["moved"] is True
+            dest_file = Path(res["dest"])
+            assert dest_file.is_file() and dest_file.read_bytes() == b"rom-payload"
+            assert not src_file.exists()
+            assert not sub_dir.exists()
+        finally:
+            if old_dl is None:
+                os.environ.pop("QBT_DOWNLOADS_DIR", None)
+            else:
+                os.environ["QBT_DOWNLOADS_DIR"] = old_dl
+            if old_ct is None:
+                os.environ.pop("QBT_CONTAINER_DOWNLOADS", None)
+            else:
+                os.environ["QBT_CONTAINER_DOWNLOADS"] = old_ct
+    passed.append("paths_and_atomic_move")
+
+    # 5. Verificacion del endpoint /rom?id=<id>&format=json y resolucion HTML de .torrent
+    requested_paths: list[str] = []
+
+    class _MockMinerva(http.server.BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: Any) -> None:
+            return
+
+        def do_GET(self) -> None:  # noqa: N802
+            requested_paths.append(self.path)
+            if self.path == "/rom?id=42&format=json":
+                payload = {
+                    "id": 42,
+                    "name": "Demo (Spain).zip",
+                    "fullPath": "./No-Intro/SNES/Demo (Spain).zip",
+                    "size": 1024,
+                    "console": "Super Nintendo Entertainment System",
+                    "region": "Spain",
+                    "torrentUrl": None,
+                }
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps(payload).encode())
+            elif self.path == "/rom?id=42":
+                html = '<html><body><a href="/assets/Minerva_Test/SNES.torrent">dl</a></body></html>'
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(html.encode())
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+    global API_BASE
+    old_api_base = API_BASE
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _MockMinerva)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        API_BASE = f"http://127.0.0.1:{port}"
+        rom = api_rom(42)
+        assert rom["id"] == 42 and rom["name"] == "Demo (Spain).zip"
+        turl = resolve_torrent_url(rom)
+        assert turl == f"{API_BASE}/assets/Minerva_Test/SNES.torrent", f"Unexpected torrent_url: {turl}"
+        assert "/rom?id=42&format=json" in requested_paths
+    finally:
+        API_BASE = old_api_base
+        server.shutdown()
+        server.server_close()
+    passed.append("api_rom_endpoint_and_torrent_html")
+
+    summary = {"ok": True, "mode": "self-test", "tests_passed": passed, "count": len(passed)}
+    if as_json:
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+    else:
+        print(f"SELF-TEST OK: minerva.py ({len(passed)}/{len(passed)} escenarios verificados)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Minerva Archive search + qBittorrent selective download")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    p.add_argument("--self-test", action="store_true", help="Ejecutar autopruebas deterministas offline")
+    p.add_argument("--json", action="store_true", help="Salida JSON (compatible con --self-test)")
+    sub = p.add_subparsers(dest="cmd", required=False)
 
     sp = sub.add_parser("search", help="Busca un juego por titulo, idioma, plataforma o grupo")
     sp.add_argument("game")
@@ -1187,7 +1325,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    args = build_parser().parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
+    if getattr(args, "self_test", False):
+        return run_self_test(as_json=getattr(args, "json", False))
+    if not getattr(args, "cmd", None):
+        parser.error("se requiere un subcomando (search, info, download, place) o --self-test")
     try:
         args.func(args)
         return 0

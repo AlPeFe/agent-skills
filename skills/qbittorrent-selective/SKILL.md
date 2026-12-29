@@ -1,6 +1,13 @@
 ---
 name: qbittorrent-selective
-description: Descarga selectiva de archivos individuales dentro de torrents multifichero mediante qBittorrent WebUI API v2 (compatible con v4 y v5), con filtrado por texto/idioma/extensión y comprobación o re-escaneo opcional en una biblioteca local (kivotos). Activar cuando el usuario quiera enviar un .torrent o magnet a qBittorrent eligiendo solo archivos concretos en lugar de bajar el paquete completo.
+description: >-
+  Descarga selectiva de archivos individuales dentro de torrents multifichero mediante
+  qBittorrent WebUI API v2 (compatible con v4 y v5), con filtrado por texto/idioma/extensión
+  y comprobación o re-escaneo opcional en una biblioteca local (kivotos). Activar cuando el
+  usuario quiera enviar un .torrent o magnet a qBittorrent eligiendo solo archivos concretos
+  en lugar de bajar el paquete completo. No usar cuando haya que buscar primero un juego por
+  título e idioma en Minerva Archive sin tener todavía un .torrent o magnet (usar
+  minerva-archive).
 ---
 
 # qBittorrent Selective
@@ -12,8 +19,8 @@ Si el origen es **Minerva Archive** (búsqueda por juego e idioma), usa el skill
 ## Requisitos de entrada
 
 Antes de operar, confirma con el usuario:
-1. **URL de qBittorrent WebUI** (`QBT_URL`, p. ej. `http://192.168.1.223:8080`). Si no está definida en el entorno, **pídela siempre**.
-2. **Credenciales** (si qBittorrent exige login): pide usuario y contraseña mediante `request_secret` (con entrega en fichero para `--pass-file`) o variables `QBT_USER` / `QBT_PASS`. **Nunca** guardes contraseñas en archivos del repo ni las imprimas en logs.
+1. **URL de qBittorrent WebUI** (`QBT_URL`, p. ej. `http://192.0.2.10:8080`). Si no está definida en el entorno, **pídela siempre**.
+2. **Credenciales** (si qBittorrent exige login): usa variables `QBT_USER` / `QBT_PASS`, un fichero seguro con `--pass-file` (o, de forma opcional si el entorno lo ofrece, `request_secret`). **Nunca** guardes contraseñas en archivos del repo ni las imprimas en logs.
 3. **Origen del torrent proporcionado por el usuario:** ruta local a un `.torrent`, URL de `.torrent`, enlace `magnet:`, o un `hash` ya cargado en qBittorrent.
 
 ## Flujo estándar
@@ -24,7 +31,7 @@ Antes de operar, confirma con el usuario:
 python3 scripts/qbt_selective.py --url "$QBT_URL" --user "$QBT_USER" --pass-file "$PASS_FILE" ping --json
 ```
 
-Si el usuario usa `kivotos` (`KIVOTOS_URL`, p. ej. `http://192.168.1.223:7300`), comprueba antes si el título ya existe en su biblioteca local:
+Si el usuario usa `kivotos` (`KIVOTOS_URL`, p. ej. `http://192.0.2.10:7300`), comprueba antes si el título ya existe en su biblioteca local:
 
 ```bash
 python3 scripts/qbt_selective.py kivotos-check --kivotos-url "$KIVOTOS_URL" --query "<título>" --json
@@ -78,5 +85,6 @@ python3 scripts/qbt_selective.py kivotos-scan --kivotos-url "$KIVOTOS_URL" --sou
 ## Reglas operativas
 
 - **Nunca** arranques (`--start`) un torrent multifichero antes de aplicar `filePrio=0` al resto de archivos y confirmar los índices seleccionados con el usuario.
-- **Nunca** hardcodees URLs, usuarios ni contraseñas en la skill ni en scripts; usa siempre argumentos, `request_secret` o variables de entorno.
+- **Nunca** hardcodees URLs, usuarios ni contraseñas en la skill ni en scripts; usa siempre argumentos, `--pass-file`, variables de entorno o (opcionalmente) `request_secret`.
 - Opera únicamente con `.torrent`, `magnet:` o hashes que el usuario proporcione o que resuelva el skill `minerva-archive` tras confirmación explícita del usuario.
+- Autocomprobación offline del script: `python3 scripts/qbt_selective.py --self-test`.

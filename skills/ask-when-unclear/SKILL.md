@@ -1,6 +1,10 @@
 ---
 name: ask-when-unclear
-description: Usar cuando una petición de desarrollo sea ambigua (qué construir, alcance, enfoque técnico o criterios de aceptación) y una suposición equivocada obligaría a rehacer trabajo: preguntar antes de implementar. No usar si la petición es clara.
+description: >-
+  Usar cuando una petición de desarrollo sea ambigua (qué construir, alcance, enfoque técnico o
+  criterios de aceptación) y una suposición equivocada obligaría a rehacer trabajo: preguntar antes
+  de implementar. No usar si la petición es clara ni para cambios visuales ambiguos en UI (usar
+  visual-change-variants).
 ---
 
 # Preguntar cuando haya dudas
@@ -29,6 +33,7 @@ Primero investigar lo que se pueda resolver solo (leer el código, la documentac
 - La petición es clara o el cambio es trivial y fácil de revertir: hacerlo directamente.
 - La duda tiene un valor por defecto convencional en el repo: usarlo y mencionarlo.
 - El usuario ha dicho "decide tú": decidir, y dejar constancia de la decisión y de la alternativa descartada.
+- La ambigüedad es puramente visual o de diseño en una UI ("hazlo más moderno", "mejora las cards"): usar `visual-change-variants` para enseñar alternativas visuales en vez de preguntar en texto.
 
 ## Si el usuario no está disponible
 Tomar la interpretación más razonable, indicarlo al principio del resultado y continuar. Excepción: decisiones irreversibles (borrar datos, migraciones destructivas, despliegues): preparar el trabajo y parar.

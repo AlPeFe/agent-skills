@@ -1,0 +1,669 @@
+{
+  "schema_version": 1,
+  "max_skill_md_bytes": 20480,
+  "description": "Suite determinista de cobertura, frontmatter y desambiguación de colisiones para las 23 skills públicas de AlPeFe/agent-skills.",
+  "skills": {
+    "3d-character": {
+      "positive": [
+        "Crea un NPC humano semi-chibi estilo Tokyo Bus Annai 2 x Nintendo 3DS en Blender 5.3 y Godot 4",
+        "Genera las texturas ortográficas y esculpe un peatón low-poly con rostro realista estilizado"
+      ],
+      "negative": [
+        {
+          "prompt": "Construye una avenida japonesa 3D con edificios, aceras y tráfico en Blender y Godot",
+          "expected_skill": "3d-environment"
+        },
+        {
+          "prompt": "Graba un vídeo demo en 720p con FFmpeg del proyecto",
+          "expected_skill": "demo-video"
+        }
+      ]
+    },
+    "3d-environment": {
+      "positive": [
+        "Construye una calle urbana japonesa 3D estilo PS2 x Nintendo 3DS con presupuesto PICA200 en Blender 5.3 y Godot 4",
+        "Mejora el visor Three.js WebGL del barrio retro 3D con iluminación y materiales desgastados"
+      ],
+      "negative": [
+        {
+          "prompt": "Esculpe un personaje NPC humano semi-chibi con cabeza realista estilizada",
+          "expected_skill": "3d-character"
+        },
+        {
+          "prompt": "Monta un vídeo promocional narrado con música de fondo y borrador 720p",
+          "expected_skill": "demo-video"
+        }
+      ]
+    },
+    "android-debloat": {
+      "positive": [
+        "Audita los paquetes bloatware de mi móvil Android por ADB y genera un plan reversible con restore.sh",
+        "Revisa Widevine L1/L3 y usagestats en esta tablet Android antes de deshabilitar apps preinstaladas"
+      ],
+      "negative": [
+        {
+          "prompt": "Actualiza los emuladores, drivers Turnip y launcher de mi consola AYN Thor",
+          "expected_skill": "ayn-thor"
+        },
+        {
+          "prompt": "Haz una auditoría de seguridad AppSec del AndroidManifest de nuestra app antes de publicar",
+          "expected_skill": "security-audit"
+        }
+      ]
+    },
+    "ask-when-unclear": {
+      "positive": [
+        "Mejora el sistema de notificaciones del proyecto para que sea más flexible",
+        "Refactoriza la arquitectura de módulos para prepararla para el siguiente trimestre"
+      ],
+      "negative": [
+        {
+          "prompt": "Haz esta tarjeta más moderna, enséñame opciones visuales",
+          "expected_skill": "visual-change-variants"
+        },
+        {
+          "prompt": "Cambia el padding del botón .cta a 16px en src/styles.css",
+          "expected_skill": null
+        }
+      ]
+    },
+    "ayn-thor": {
+      "positive": [
+        "Revisa la salud, emuladores y drivers de mi AYN Thor vía ADB por Wi-Fi",
+        "Haz backup de partidas y prepara mi AYN Thor desde cero siguiendo la guía de dual-screen"
+      ],
+      "negative": [
+        {
+          "prompt": "Limpia el bloatware de un móvil Pixel o una Android TV genérica con ADB",
+          "expected_skill": "android-debloat"
+        },
+        {
+          "prompt": "Busca un ROM en español en Minerva Archive y bájalo con qBittorrent",
+          "expected_skill": "minerva-archive"
+        }
+      ]
+    },
+    "brand-guidelines": {
+      "positive": [
+        "Aplica los tokens de color, tipografía y tono de voz de AlPeFe/brand a esta pantalla y valida contraste WCAG AA",
+        "Crea un perfil brand-miapp con brand.md y tokens.json para un producto nuevo"
+      ],
+      "negative": [
+        {
+          "prompt": "Quita el aspecto genérico de plantilla IA, los bordes laterales y el menú numerado de esta UI",
+          "expected_skill": "ui-unslop"
+        },
+        {
+          "prompt": "Haz una página personal tipo cuaderno dibujado a mano con trazos SVG que tiemblan",
+          "expected_skill": "draw-style"
+        }
+      ]
+    },
+    "cli-mcp-builder": {
+      "positive": [
+        "Crea un servidor MCP en .NET con ModelContextProtocol 2.x y transporte STDIO/HTTP stateless",
+        "Diseña un CLI componible en Rust con salida --json y evalúa el harness MCP antes y después en SigNoz"
+      ],
+      "negative": [
+        {
+          "prompt": "Cuantiza un clasificador ONNX a INT8 para CPU con worker efímero de 0 MB RSS",
+          "expected_skill": "onnx-cpu-ml"
+        },
+        {
+          "prompt": "Despliega un servicio Docker Compose en el servidor del homelab",
+          "expected_skill": "homelab-ops"
+        }
+      ]
+    },
+    "decision-records": {
+      "positive": [
+        "Documenta en un ADR por qué elegimos SQLite con WAL frente a PostgreSQL para este servicio",
+        "Registra la decisión de arquitectura sobre el cambio de transporte MCP en docs/adr/"
+      ],
+      "negative": [
+        {
+          "prompt": "Limpia el tono de ChatGPT de este borrador de artículo",
+          "expected_skill": "unslop"
+        },
+        {
+          "prompt": "Corrige el typo en el título de la página de inicio",
+          "expected_skill": null
+        }
+      ]
+    },
+    "demo-video": {
+      "positive": [
+        "Graba un vídeo demo de la app con borrador 720p previo, narración normalizada y música con ducking en FFmpeg",
+        "Genera una grabación de terminal limpia con VHS/asciinema verificada con ffprobe"
+      ],
+      "negative": [
+        {
+          "prompt": "Prepara el README en inglés, la GitHub Release multiplataforma y el hilo de lanzamiento en X",
+          "expected_skill": "product-ship"
+        },
+        {
+          "prompt": "Modela un edificio histórico japonés 3D en Blender 5.3",
+          "expected_skill": "3d-environment"
+        }
+      ]
+    },
+    "draw-style": {
+      "positive": [
+        "Crea una página about me estilo cuaderno dibujado a mano con papel, tinta y trazos SVG que tiemblan",
+        "Diseña una landing personal estilo fanzine y garabatos con capa fija encima del scroll"
+      ],
+      "negative": [
+        {
+          "prompt": "Quita la estética genérica de IA de este panel SaaS en React",
+          "expected_skill": "ui-unslop"
+        },
+        {
+          "prompt": "Muéstrame 3 variantes visuales aisladas para mejorar el header corporativo",
+          "expected_skill": "visual-change-variants"
+        }
+      ]
+    },
+    "fork-upstream-audit": {
+      "positive": [
+        "Compara nuestro fork contra upstream para ver qué parches propios tenemos y qué conviene hacer cherry-pick",
+        "Audita la divergencia de commits ahead/behind antes de hacer rebase sobre el repo original"
+      ],
+      "negative": [
+        {
+          "prompt": "Haz una revisión de seguridad del diff de esta PR buscando inyecciones y secretos",
+          "expected_skill": "security-audit"
+        },
+        {
+          "prompt": "Prepara la publicación de la versión v1.2 en GitHub Releases",
+          "expected_skill": "product-ship"
+        }
+      ]
+    },
+    "homelab-ops": {
+      "positive": [
+        "Despliega y verifica en vivo un stack Docker Compose en el homelab comprobando RAM y servicios protegidos",
+        "Configura un montaje SMB en el NAS sin impedir el reposo de discos y revisa el túnel cloudflared"
+      ],
+      "negative": [
+        {
+          "prompt": "Audita este repositorio público buscando vulnerabilidades OWASP y secretos antes de subirlo",
+          "expected_skill": "security-audit"
+        },
+        {
+          "prompt": "Empaqueta el stack en un repositorio de recuperación DR con PROMPT.md para reconstruirlo desde cero",
+          "expected_skill": "stack-recovery-repo"
+        }
+      ]
+    },
+    "minerva-archive": {
+      "positive": [
+        "Busca Chrono Trigger en español en Minerva Archive y descarga solo ese archivo con qBittorrent",
+        "¿En qué idiomas está Metroid Fusion en Minerva Archive? Si no está en castellano dime alternativas"
+      ],
+      "negative": [
+        {
+          "prompt": "Ya tengo este enlace magnet y quiero bajar solo los archivos .chd en inglés con qBittorrent",
+          "expected_skill": "qbittorrent-selective"
+        },
+        {
+          "prompt": "Actualiza RetroArch y los shaders en mi AYN Thor",
+          "expected_skill": "ayn-thor"
+        }
+      ]
+    },
+    "onnx-cpu-ml": {
+      "positive": [
+        "Poda el vocabulario de este encoder ONNX y cuantízalo a INT8 en CPU midiendo latencia p95 y RSS en reposo",
+        "Mueve la inferencia ONNX a un worker efímero de ~0 MB RSS y compara precisión antes y después"
+      ],
+      "negative": [
+        {
+          "prompt": "Construye un servidor MCP en Rust con rmcp y evalúa las llamadas a herramientas",
+          "expected_skill": "cli-mcp-builder"
+        },
+        {
+          "prompt": "Investiga comparativas de precios y benchmarks públicos de modelos en la web",
+          "expected_skill": "research"
+        }
+      ]
+    },
+    "polaper-mode": {
+      "positive": [
+        "/polaper-mode implementa la sincronización incremental y prepara el PR sin atribución",
+        "Usa polaper-mode para dividir esta migración L en subtareas, delegar lo paralelo y verificar con evidencia real"
+      ],
+      "negative": [
+        {
+          "prompt": "Solo quítale el tono de IA a este párrafo de documentación",
+          "expected_skill": "unslop"
+        },
+        {
+          "prompt": "Busca el precio actual de la licencia de esta librería en su web oficial",
+          "expected_skill": "research"
+        }
+      ]
+    },
+    "product-ship": {
+      "positive": [
+        "Prepara este proyecto para lanzamiento público en GitHub: licencia, Actions con SHA pinning, README sin slop, Release y post de X <= 280 caracteres",
+        "Verifica si el repo está listo para publicar la v1.0 con logo SVG, gráfica de benchmark y notas de lanzamiento"
+      ],
+      "negative": [
+        {
+          "prompt": "Graba un vídeo demo animado de 60 segundos con narración y borrador 720p",
+          "expected_skill": "demo-video"
+        },
+        {
+          "prompt": "Haz una auditoría AppSec profunda del código fuente, auth/RBAC y dependencias",
+          "expected_skill": "security-audit"
+        }
+      ]
+    },
+    "qbittorrent-selective": {
+      "positive": [
+        "Añade este archivo .torrent en pausa a qBittorrent y descarga únicamente los ficheros .iso en español",
+        "Filtra los archivos internos de este hash en qBittorrent por extensión .zip y comprueba si existe en kivotos"
+      ],
+      "negative": [
+        {
+          "prompt": "Busca este juego retro en Minerva Archive por título e idioma",
+          "expected_skill": "minerva-archive"
+        },
+        {
+          "prompt": "Comprueba el montaje NAS y el estado del contenedor en el servidor del homelab",
+          "expected_skill": "homelab-ops"
+        }
+      ]
+    },
+    "research": {
+      "positive": [
+        "Investiga comparativas reales en GitHub, Reddit y HN sobre alternativas open source a esta herramienta verificando versiones y fechas",
+        "Comprueba en la documentación oficial el precio y las limitaciones actuales de esta API"
+      ],
+      "negative": [
+        {
+          "prompt": "Reescribe este README para que no parezca escrito por IA",
+          "expected_skill": "unslop"
+        },
+        {
+          "prompt": "Revisa el código local de src/auth.rs buscando fallos de permisos",
+          "expected_skill": "security-audit"
+        }
+      ]
+    },
+    "security-audit": {
+      "positive": [
+        "Haz una auditoría de seguridad AppSec de este repo, revisa .mcp.json y filtra falsos positivos antes de publicar",
+        "Revisa el diff de esta PR buscando inyección de comandos, secretos expuestos y fallos de RBAC"
+      ],
+      "negative": [
+        {
+          "prompt": "Reinicia y verifica el servicio Docker Compose en el servidor del homelab",
+          "expected_skill": "homelab-ops"
+        },
+        {
+          "prompt": "Compara los commits divergentes de nuestro fork frente a upstream",
+          "expected_skill": "fork-upstream-audit"
+        }
+      ]
+    },
+    "stack-recovery-repo": {
+      "positive": [
+        "Empaqueta este stack autoalojado en un repo de recuperación DR con PROMPT.md y .env.example sin secretos ni IPs privadas",
+        "Prepara un repositorio reproducible para reconstruir todo el stack desde cero tras un fallo de disco"
+      ],
+      "negative": [
+        {
+          "prompt": "Conéctate al servidor del homelab por SSH para diagnosticar por qué falló el contenedor en vivo",
+          "expected_skill": "homelab-ops"
+        },
+        {
+          "prompt": "Haz un análisis de vulnerabilidades del código de la API",
+          "expected_skill": "security-audit"
+        }
+      ]
+    },
+    "ui-unslop": {
+      "positive": [
+        "Pasa ui-unslop a este dashboard en TSX: quita los bordes laterales de acento, las cards repetitivas y haz QA visual en preview local",
+        "Esta interfaz en Razor parece generada por IA, límpiala y comprueba capturas desktop y móvil"
+      ],
+      "negative": [
+        {
+          "prompt": "Quítale el tono de ChatGPT a este documento Markdown y al README",
+          "expected_skill": "unslop"
+        },
+        {
+          "prompt": "Quiero una página about me dibujada a mano estilo cuaderno con garabatos SVG",
+          "expected_skill": "draw-style"
+        },
+        {
+          "prompt": "Haz el header más moderno pero no sé qué dirección elegir, enséñame 3 opciones",
+          "expected_skill": "visual-change-variants"
+        }
+      ]
+    },
+    "unslop": {
+      "positive": [
+        "Pasa unslop a este README y quítale las muletillas de IA y las rayas largas",
+        "Humaniza este borrador de post en español sin alterar las citas ni los datos numéricos"
+      ],
+      "negative": [
+        {
+          "prompt": "Quita el aspecto genérico de IA en el CSS y las tarjetas de esta pantalla HTML",
+          "expected_skill": "ui-unslop"
+        },
+        {
+          "prompt": "Revisa los tokens de color y contraste de marca",
+          "expected_skill": "brand-guidelines"
+        }
+      ]
+    },
+    "visual-change-variants": {
+      "positive": [
+        "Haz más moderna la sección de tarjetas pero muéstrame varias alternativas en un preview aislado antes de editar",
+        "Mejora el aspecto del header, enséñame 3 enfoques distintos para elegir"
+      ],
+      "negative": [
+        {
+          "prompt": "Haz una página personal estilo cuaderno dibujado a mano con tinta y trazos que tiemblan",
+          "expected_skill": "draw-style"
+        },
+        {
+          "prompt": "Cambia el borde del botón a 2px solid #1E1F1C",
+          "expected_skill": null
+        }
+      ]
+    }
+  },
+  "collision_pairs": [
+    {
+      "id": "unslop-vs-ui-unslop",
+      "skills": ["unslop", "ui-unslop"],
+      "require_routing_from": ["unslop", "ui-unslop"],
+      "boundary": "Prosa y Markdown (unslop) frente a interfaces HTML/CSS/JSX/TSX/Razor/Vue/Svelte (ui-unslop).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Pasa unslop a este README.md y a las notas de release",
+          "expected": "unslop",
+          "not_expected": "ui-unslop"
+        },
+        {
+          "prompt": "Pasa unslop a esta vista HTML/CSS que parece plantilla genérica de IA",
+          "expected": "ui-unslop",
+          "not_expected": "unslop"
+        }
+      ]
+    },
+    {
+      "id": "ui-unslop-vs-draw-style",
+      "skills": ["ui-unslop", "draw-style"],
+      "require_routing_from": ["ui-unslop", "draw-style"],
+      "boundary": "UI de producto y paneles limpios (ui-unslop) frente a páginas personales dibujadas a mano estilo cuaderno (draw-style).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Limpia la estética genérica de IA de este panel de administración",
+          "expected": "ui-unslop",
+          "not_expected": "draw-style"
+        },
+        {
+          "prompt": "Haz una página about me dibujada a mano con garabatos SVG y papel",
+          "expected": "draw-style",
+          "not_expected": "ui-unslop"
+        }
+      ]
+    },
+    {
+      "id": "ui-unslop-vs-visual-change-variants",
+      "skills": ["ui-unslop", "visual-change-variants"],
+      "require_routing_from": ["ui-unslop"],
+      "boundary": "Auditoría anti-slop directa sobre UI (ui-unslop) frente a exploración de alternativas ante una petición visual ambigua (visual-change-variants).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Quita bordes laterales de acento y menús numerados de esta pantalla",
+          "expected": "ui-unslop",
+          "not_expected": "visual-change-variants"
+        },
+        {
+          "prompt": "Haz el formulario más limpio y moderno, enséñame 3 propuestas antes de tocar código",
+          "expected": "visual-change-variants",
+          "not_expected": "ui-unslop"
+        }
+      ]
+    },
+    {
+      "id": "ui-unslop-vs-brand-guidelines",
+      "skills": ["ui-unslop", "brand-guidelines"],
+      "require_routing_from": ["ui-unslop", "brand-guidelines"],
+      "boundary": "Eliminar estética genérica de IA (ui-unslop) frente a definir/validar identidad, tokens y contraste de marca (brand-guidelines).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Quita las tarjetas repetitivas y la jerga técnica visible de esta UI",
+          "expected": "ui-unslop",
+          "not_expected": "brand-guidelines"
+        },
+        {
+          "prompt": "Valida la paleta de tokens de AlPeFe/brand y el contraste WCAG AA",
+          "expected": "brand-guidelines",
+          "not_expected": "ui-unslop"
+        }
+      ]
+    },
+    {
+      "id": "visual-change-variants-vs-draw-style",
+      "skills": ["visual-change-variants", "draw-style"],
+      "require_routing_from": ["visual-change-variants"],
+      "boundary": "Variantes visuales aisladas de un componente (visual-change-variants) frente a estética completa de cuaderno dibujado a mano (draw-style).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Muéstrame 3 alternativas para rediseñar la barra lateral del producto",
+          "expected": "visual-change-variants",
+          "not_expected": "draw-style"
+        },
+        {
+          "prompt": "Crea una landing personal estilo fanzine con tinta, papel y trazos SVG",
+          "expected": "draw-style",
+          "not_expected": "visual-change-variants"
+        }
+      ]
+    },
+    {
+      "id": "brand-guidelines-vs-draw-style",
+      "skills": ["brand-guidelines", "draw-style"],
+      "require_routing_from": ["brand-guidelines"],
+      "boundary": "Sistema de marca y tokens corporativos/personales (brand-guidelines) frente a estilo artístico dibujado a mano (draw-style).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Carga los tokens y fuentes oficiales de AlPeFe/brand en la web",
+          "expected": "brand-guidelines",
+          "not_expected": "draw-style"
+        },
+        {
+          "prompt": "Diseña una página personal tipo cuaderno con trazos que tiemblan",
+          "expected": "draw-style",
+          "not_expected": "brand-guidelines"
+        }
+      ]
+    },
+    {
+      "id": "brand-guidelines-vs-visual-change-variants",
+      "skills": ["brand-guidelines", "visual-change-variants"],
+      "require_routing_from": ["brand-guidelines"],
+      "boundary": "Reglas y validación de marca (brand-guidelines) frente a preview de opciones para una petición visual ambigua (visual-change-variants).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Comprueba que los colores CSS coinciden con tokens.json de marca",
+          "expected": "brand-guidelines",
+          "not_expected": "visual-change-variants"
+        },
+        {
+          "prompt": "Quiero darle un aire más actual a las tarjetas, dame varias opciones",
+          "expected": "visual-change-variants",
+          "not_expected": "brand-guidelines"
+        }
+      ]
+    },
+    {
+      "id": "homelab-ops-vs-security-audit",
+      "skills": ["homelab-ops", "security-audit"],
+      "require_routing_from": ["homelab-ops", "security-audit"],
+      "boundary": "Operación y despliegue en nodos propios (homelab-ops) frente a auditoría AppSec y pre-publicación (security-audit).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Despliega el servicio en K3s y verifica la URL tras el túnel cloudflared",
+          "expected": "homelab-ops",
+          "not_expected": "security-audit"
+        },
+        {
+          "prompt": "Audita este repositorio antes de hacerlo público en GitHub",
+          "expected": "security-audit",
+          "not_expected": "homelab-ops"
+        }
+      ]
+    },
+    {
+      "id": "homelab-ops-vs-stack-recovery-repo",
+      "skills": ["homelab-ops", "stack-recovery-repo"],
+      "require_routing_from": ["stack-recovery-repo"],
+      "boundary": "Operación en vivo sobre hosts (homelab-ops) frente a empaquetado de repo DR reconstruible sin secretos (stack-recovery-repo).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Comprueba el uso de disco y reinicia el contenedor en el homelab",
+          "expected": "homelab-ops",
+          "not_expected": "stack-recovery-repo"
+        },
+        {
+          "prompt": "Crea un repo de disaster recovery con PROMPT.md y .env.example para reconstruir este stack",
+          "expected": "stack-recovery-repo",
+          "not_expected": "homelab-ops"
+        }
+      ]
+    },
+    {
+      "id": "minerva-archive-vs-qbittorrent-selective",
+      "skills": ["minerva-archive", "qbittorrent-selective"],
+      "require_routing_from": ["minerva-archive", "qbittorrent-selective"],
+      "boundary": "Búsqueda por juego e idioma en Minerva Archive (minerva-archive) frente a descarga selectiva de un torrent/magnet ya conocido (qbittorrent-selective).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Busca Final Fantasy VI en español en Minerva Archive y bájalo",
+          "expected": "minerva-archive",
+          "not_expected": "qbittorrent-selective"
+        },
+        {
+          "prompt": "Tengo este .torrent multifichero, bájame solo los archivos .chd en qBittorrent",
+          "expected": "qbittorrent-selective",
+          "not_expected": "minerva-archive"
+        }
+      ]
+    },
+    {
+      "id": "ayn-thor-vs-android-debloat",
+      "skills": ["ayn-thor", "android-debloat"],
+      "require_routing_from": ["ayn-thor", "android-debloat"],
+      "boundary": "Consola AYN Thor, emuladores, drivers y dual-screen (ayn-thor) frente a limpieza ADB genérica de Android/TV/tablets (android-debloat).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Actualiza drivers Turnip y revisa el setup de mi AYN Thor",
+          "expected": "ayn-thor",
+          "not_expected": "android-debloat"
+        },
+        {
+          "prompt": "Haz debloat reversible con restore.sh en esta tablet Android genérica",
+          "expected": "android-debloat",
+          "not_expected": "ayn-thor"
+        }
+      ]
+    },
+    {
+      "id": "product-ship-vs-demo-video",
+      "skills": ["product-ship", "demo-video"],
+      "require_routing_from": ["product-ship", "demo-video"],
+      "boundary": "Empaquetado OSS, README, GitHub Release y copy de lanzamiento (product-ship) frente a producción de vídeo demo/terminal (demo-video).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Prepara licencia, README, release multiplataforma y post de X <= 280 chars",
+          "expected": "product-ship",
+          "not_expected": "demo-video"
+        },
+        {
+          "prompt": "Graba un vídeo demo en 720p primero y mezcla voz con ducking de música",
+          "expected": "demo-video",
+          "not_expected": "product-ship"
+        }
+      ]
+    },
+    {
+      "id": "cli-mcp-builder-vs-onnx-cpu-ml",
+      "skills": ["cli-mcp-builder", "onnx-cpu-ml"],
+      "require_routing_from": ["cli-mcp-builder", "onnx-cpu-ml"],
+      "boundary": "CLIs componibles y servidores MCP con evals de harness (cli-mcp-builder) frente a cuantización y benchmarks ONNX en CPU (onnx-cpu-ml).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Construye un servidor MCP en .NET 2.x con contrato JSON y evals en SigNoz",
+          "expected": "cli-mcp-builder",
+          "not_expected": "onnx-cpu-ml"
+        },
+        {
+          "prompt": "Cuantiza este modelo ONNX a INT8 en CPU con worker efímero de 0 MB RSS",
+          "expected": "onnx-cpu-ml",
+          "not_expected": "cli-mcp-builder"
+        }
+      ]
+    },
+    {
+      "id": "fork-upstream-audit-vs-security-audit",
+      "skills": ["fork-upstream-audit", "security-audit"],
+      "require_routing_from": ["fork-upstream-audit"],
+      "boundary": "Triage de divergencia y parches de un fork frente a upstream (fork-upstream-audit) frente a revisión AppSec de vulnerabilidades (security-audit).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Analiza qué commits de nuestro fork divergen de upstream antes de hacer rebase",
+          "expected": "fork-upstream-audit",
+          "not_expected": "security-audit"
+        },
+        {
+          "prompt": "Revisa el diff de esta PR buscando vulnerabilidades de seguridad",
+          "expected": "security-audit",
+          "not_expected": "fork-upstream-audit"
+        }
+      ]
+    },
+    {
+      "id": "ask-when-unclear-vs-visual-change-variants",
+      "skills": ["ask-when-unclear", "visual-change-variants"],
+      "require_routing_from": ["ask-when-unclear"],
+      "boundary": "Dudas de alcance o enfoque técnico (ask-when-unclear) frente a ambigüedad puramente visual en UI (visual-change-variants).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Añade autenticación al backend pero no especifiques todavía el proveedor",
+          "expected": "ask-when-unclear",
+          "not_expected": "visual-change-variants"
+        },
+        {
+          "prompt": "Cambia el estilo visual de las tarjetas para que queden más modernas",
+          "expected": "visual-change-variants",
+          "not_expected": "ask-when-unclear"
+        }
+      ]
+    },
+    {
+      "id": "product-ship-vs-security-audit",
+      "skills": ["product-ship", "security-audit"],
+      "require_routing_from": ["product-ship"],
+      "boundary": "Empaquetado y difusión de release (product-ship) frente a auditoría AppSec profunda del código (security-audit).",
+      "disambiguation_cases": [
+        {
+          "prompt": "Prepara las notas de GitHub Release, logo SVG y copy de lanzamiento",
+          "expected": "product-ship",
+          "not_expected": "security-audit"
+        },
+        {
+          "prompt": "Audita el código fuente buscando secretos, XSS, RBAC y .mcp.json inseguros",
+          "expected": "security-audit",
+          "not_expected": "product-ship"
+        }
+      ]
+    }
+  ]
+}

@@ -3,14 +3,19 @@
 
   sketch.py circle|underline|arrow|star|frame [--seed N]   imprime un SVG
   sketch.py --demo CARPETA                                 crea una página de ejemplo
+  sketch.py --self-test                                    verifica generación y sintaxis SVG
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import random
 import shutil
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -141,7 +146,7 @@ def placeholder(label):
     return "data:image/svg+xml," + art.replace('"', "'").replace("<", "%3C").replace(">", "%3E")
 
 
-def demo(folder: Path):
+def demo(folder: Path, quiet: bool = False):
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ASSETS, folder, dirs_exist_ok=True)
     shots = "".join(
@@ -194,23 +199,87 @@ def demo(folder: Path):
 </html>
 """
     (folder / "index.html").write_text(page, encoding="utf-8")
-    print(folder / "index.html")
+    if not quiet:
+        print(folder / "index.html")
 
 
-def main():
+def run_self_test(as_json: bool = False) -> int:
+    errors: list[str] = []
+
+    # 1. Cada pieza y la mascota generan XML/SVG bien formado con viewBox y al menos un <path>
+    all_generators = {**PIECES, "mascot": mascot}
+    for name, fn in all_generators.items():
+        raw = fn()
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError as exc:
+            errors.append(f"{name}: XML/SVG inválido ({exc})")
+            continue
+        if root.tag != "svg":
+            errors.append(f"{name}: etiqueta raíz inesperada ({root.tag!r})")
+        if not root.attrib.get("viewBox"):
+            errors.append(f"{name}: falta atributo viewBox")
+        if root.find(".//path") is None:
+            errors.append(f"{name}: no contiene elementos <path>")
+
+    # 2. Determinismo por semilla y variación entre semillas distintas
+    if circle(23) != circle(23):
+        errors.append("circle(23) no es determinista entre llamadas")
+    if circle(23) == circle(24):
+        errors.append("circle(23) y circle(24) generaron el mismo trazo")
+
+    # 3. Las piezas con temblor incluyen los 3 fotogramas (f1, f2, f3)
+    for name in ("circle", "underline", "mascot"):
+        raw = all_generators[name]()
+        for frame_cls in ("f1", "f2", "f3"):
+            if frame_cls not in raw:
+                errors.append(f"{name}: falta fotograma {frame_cls}")
+
+    # 4. Generación de página demo completa en carpeta temporal
+    with tempfile.TemporaryDirectory() as td:
+        demo_dir = Path(td) / "demo"
+        demo(demo_dir, quiet=True)
+        index_html = demo_dir / "index.html"
+        for expected in (index_html, demo_dir / "draw.css", demo_dir / "draw.js"):
+            if not expected.is_file():
+                errors.append(f"demo no generó {expected.name}")
+        if index_html.is_file():
+            html_text = index_html.read_text(encoding="utf-8")
+            for marker in ("sk-hello", "sk-board", "sk-shout", "sk-view"):
+                if marker not in html_text:
+                    errors.append(f"demo/index.html no contiene {marker}")
+
+    if as_json:
+        print(json.dumps({"ok": not errors, "self_test": True, "errors": errors}, ensure_ascii=False, indent=2))
+    else:
+        if errors:
+            for err in errors:
+                print(f"FAIL: {err}", file=sys.stderr)
+        else:
+            print("OK: sketch.py self-test superado (6 piezas SVG, determinismo y demo verificados).")
+    return 0 if not errors else 1
+
+
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("piece", nargs="?", choices=sorted(PIECES))
     ap.add_argument("--seed", type=int)
     ap.add_argument("--demo", type=Path, metavar="CARPETA")
+    ap.add_argument("--self-test", action="store_true", help="Verifica la generación SVG, determinismo y demo")
+    ap.add_argument("--json", action="store_true", dest="as_json", help="Salida JSON para --self-test")
     args = ap.parse_args()
+    if args.self_test:
+        return run_self_test(as_json=args.as_json)
     if args.demo:
         demo(args.demo)
-    elif args.piece:
+        return 0
+    if args.piece:
         fn = PIECES[args.piece]
         print(fn() if args.seed is None else fn(args.seed))
-    else:
-        ap.error("indica una pieza o --demo CARPETA")
+        return 0
+    ap.error("indica una pieza, --demo CARPETA o --self-test")
+    return 2
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

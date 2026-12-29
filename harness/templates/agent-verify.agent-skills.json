@@ -1,0 +1,7 @@
+{
+  "commands": [
+    "python3 scripts/validate_repo.py"
+  ],
+  "timeout": 120,
+  "checkBrand": false
+}

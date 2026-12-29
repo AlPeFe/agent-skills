@@ -2,11 +2,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Read|Grep|Glob|Bash",
+        "matcher": "Read|Grep|Glob|Bash|Write|Edit|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.agents/harness/scripts/pre_tool_guard.py"
+            "command": "python3 \"$HOME/.agents/harness/scripts/pre_tool_guard.py\""
           }
         ]
       }
@@ -17,7 +17,29 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.agents/harness/scripts/stop_verify.py"
+            "command": "python3 \"$HOME/.agents/harness/scripts/stop_verify.py\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.agents/harness/scripts/prompt_secret_guard.py\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.agents/harness/scripts/session_context.py\""
           }
         ]
       }

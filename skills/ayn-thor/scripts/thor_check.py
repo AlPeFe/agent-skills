@@ -6,10 +6,12 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -79,9 +81,27 @@ def detect_connection_type(serial: str) -> str:
     return "usb"
 
 
-def connect_adb_wifi(endpoint: str) -> tuple[bool, str]:
+def find_adb_binary() -> str | None:
+    """Localiza el binario `adb` en PATH o en ubicaciones estándar del SDK de Android."""
+    in_path = shutil.which("adb")
+    if in_path:
+        return in_path
+    candidates: list[Path] = []
+    for env_key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        sdk = os.environ.get(env_key, "").strip()
+        if sdk:
+            candidates.append(Path(sdk).expanduser() / "platform-tools" / "adb")
+    candidates.append(Path.home() / "Android" / "Sdk" / "platform-tools" / "adb")
+    for cand in candidates:
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
+def connect_adb_wifi(endpoint: str, adb_bin: str | None = None) -> tuple[bool, str]:
     """Ejecuta `adb connect <endpoint>` y comprueba si la conexión tuvo éxito."""
-    res = run_cmd(["adb", "connect", endpoint], timeout=15)
+    exe = adb_bin or find_adb_binary() or "adb"
+    res = run_cmd([exe, "connect", endpoint], timeout=15)
     output = f"{res.stdout}\n{res.stderr}".strip()
     lower = output.lower()
     failed = (
@@ -543,8 +563,9 @@ def evaluate_setup_state(
     }
 
 
-def adb_shell(serial: str, cmd: str, timeout: int = 20) -> str:
-    res = run_cmd(["adb", "-s", serial, "shell", cmd], timeout=timeout)
+def adb_shell(serial: str, cmd: str, timeout: int = 20, adb_bin: str | None = None) -> str:
+    exe = adb_bin or find_adb_binary() or "adb"
+    res = run_cmd([exe, "-s", serial, "shell", cmd], timeout=timeout)
     return res.stdout if res.returncode == 0 else res.stdout + res.stderr
 
 
@@ -784,8 +805,8 @@ def run_self_test() -> int:
     bad_state = evaluate_setup_state(empty_cls, [], dev_generic, {"battery": bad_bat, "storage": []}, bad_sec)
     assert bad_state["traffic_light"] == "ALERTA"
 
-    # 3b. Wi-Fi TLS limpio vs ADB TCP legado
-    assert detect_connection_type("192.168.1.50:41235") == "wifi"
+    # 3b. Wi-Fi TLS limpio vs ADB TCP legado (IP de documentación RFC 5737)
+    assert detect_connection_type("192.0.2.50:41235") == "wifi"
     assert detect_connection_type("adb-THOR-xyz._adb-tls-connect._tcp") == "wifi"
     assert detect_connection_type("THOR12345") == "usb"
     wifi_tls_sec = evaluate_security(
@@ -813,7 +834,22 @@ def run_self_test() -> int:
     unauth = parse_adb_devices("List of devices attached\nTHOR123\tunauthorized usb:1-2\n")
     assert len(unauth) == 1 and unauth[0]["state"] == "unauthorized"
 
-    print("SELF-TEST OK: thor_check.py (5/5 escenarios verificados)")
+    # 5. Fallback de ~/Android/Sdk/platform-tools/adb cuando adb no está en PATH
+    from unittest.mock import patch
+
+    with tempfile.TemporaryDirectory() as td:
+        fake_home = Path(td)
+        fake_adb = fake_home / "Android" / "Sdk" / "platform-tools" / "adb"
+        fake_adb.parent.mkdir(parents=True, exist_ok=True)
+        fake_adb.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake_adb.chmod(0o755)
+        with patch.object(shutil, "which", return_value=None), patch.object(Path, "home", return_value=fake_home), patch.dict(
+            os.environ, {"ANDROID_HOME": "", "ANDROID_SDK_ROOT": ""}, clear=False
+        ):
+            resolved = find_adb_binary()
+            assert resolved == str(fake_adb), f"Fallback SDK adb falló: {resolved!r}"
+
+    print("SELF-TEST OK: thor_check.py (6/6 escenarios verificados)")
     return 0
 
 
@@ -830,7 +866,8 @@ def main() -> int:
     if args.self_test:
         return run_self_test()
 
-    if shutil.which("adb") is None:
+    adb_bin = find_adb_binary()
+    if adb_bin is None:
         usb_candidates: list[str] = []
         if shutil.which("lsusb") is not None:
             lsusb_res = run_cmd(["lsusb"])
@@ -838,7 +875,7 @@ def main() -> int:
                 usb_candidates = find_usb_candidates(lsusb_res.stdout)
         payload = {
             "status": "adb_missing",
-            "message": "No se encontró 'adb' en PATH. Instala android-tools y reglas udev antes de continuar.",
+            "message": "No se encontró 'adb' en PATH ni en ~/Android/Sdk/platform-tools/adb. Instala android-tools y reglas udev antes de continuar.",
             "install_command": ARCH_INSTALL_CMD,
             "usb_candidates": usb_candidates,
         }
@@ -847,7 +884,7 @@ def main() -> int:
 
     requested_serial = args.serial
     if args.wifi:
-        ok, wifi_msg = connect_adb_wifi(args.wifi)
+        ok, wifi_msg = connect_adb_wifi(args.wifi, adb_bin=adb_bin)
         if not ok:
             emit_output(
                 {
@@ -861,7 +898,7 @@ def main() -> int:
         if not requested_serial:
             requested_serial = args.wifi
 
-    dev_res = run_cmd(["adb", "devices", "-l"])
+    dev_res = run_cmd([adb_bin, "devices", "-l"])
     if dev_res.returncode != 0:
         emit_output(
             {

@@ -31,7 +31,7 @@ props. Never put two identical NPCs within 10 m on the same sidewalk.
 | **Child (elementary)** | Park, school gate, bus with parent | Yellow/red cap or backpack (randoseru), white shirt/polo, shorts/skirt, sneakers, bright backpack | Yellow, red, navy, white | Randoseru, cap |
 | **Construction worker** | 工事中 site, alley | Navy work jacket, grey/blue cargo trousers, white helmet, reflective harness, boots | Navy, grey, safety yellow | Helmet, cone/flag |
 | **Shop staff / konbini clerk** | Storefront, konbini | Uniform polo/vest with brand-like stripes (generic), apron, cap, name tag | Store palette + white | Apron, basket |
-| **Taxi driver** | Crown Comfort taxi at rank | Dark trousers, white shirt, dark tie, cap optional | Navy, white | — |
+| **Taxi driver** | Crown Comfort taxi at rank | Dark trousers, white shirt, dark tie, cap optional | Navy, white | None |
 | **Koban officer** | Koban corner | Navy uniform, cap, white gloves, baton/notebook | Navy, white, brass | Notebook |
 | **Tourist** | Asakusa, Ueno, Omoide | Casual jacket, backpack, camera, map, shorts/jeans | Khaki, denim, bright accent | Camera, backpack, map |
 
@@ -103,12 +103,12 @@ Other crowd rules:
 
 ## 5. Animation set (minimum)
 
-- `Idle_Stand` (breathing, subtle weight shift) — waiting at stop, shop fronts, queues.
-- `Walk_Loop` (32 frames) — sidewalk/crossing; optional `Walk_Fast` for station rush.
-- `Salute` / `Guide_Salute` — bus guide/driver greeting at terminal (existing
+- `Idle_Stand` (breathing, subtle weight shift): waiting at stop, shop fronts, queues.
+- `Walk_Loop` (32 frames): sidewalk/crossing; optional `Walk_Fast` for station rush.
+- `Salute` / `Guide_Salute`: bus guide/driver greeting at terminal (existing
   `npc_bus_driver_salute` rig can be adapted to point-5 body).
-- `Board_Step` / `Alight_Step` — optional, or fake with interior stop-motion.
-- `Idle_Talk` / `Look_Around` — optional for stop NPCs.
+- `Board_Step` / `Alight_Step`: optional, or fake with interior stop-motion.
+- `Idle_Talk` / `Look_Around`: optional for stop NPCs.
 - Driver `Drive_Loop` (steering sway, gear/handbrake) for cockpit view.
 
 Keep bone names consistent across cast (`Armature`, `Head`, `Hip`, `Spine`, `Arm_L/R`,
