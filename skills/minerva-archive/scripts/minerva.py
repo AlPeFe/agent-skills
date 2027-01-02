@@ -811,6 +811,11 @@ def cmd_download(args: argparse.Namespace) -> None:
             }
         else:
             payload["nas"] = install_in_nas(rom, client, infohash, str(chosen.get("name", "")), args)
+            if getattr(args, "keep_torrent", False):
+                try:
+                    client.set_file_prio(infohash, [idx], 0)
+                except RuntimeError:
+                    pass
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return
@@ -1112,6 +1117,11 @@ def cmd_place(args: argparse.Namespace) -> None:
             "match": how,
         }
         payload["nas"] = install_in_nas(rom, client, expected, str(f.get("name", "")), args)
+        if getattr(args, "keep_torrent", False):
+            try:
+                client.set_file_prio(expected, [idx], 0)
+            except RuntimeError:
+                pass
     else:
         host = find_downloaded_file(rom)
         if host is None:
