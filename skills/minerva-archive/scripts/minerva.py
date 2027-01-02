@@ -643,7 +643,39 @@ def qbt_temp_password_from_docker_logs(container: str | None = None) -> str | No
         return None
     text = (proc.stdout or "") + "\n" + (proc.stderr or "")
     hits = re.findall(r"temporary password is provided for this session:\s*(\S+)", text)
-    return hits[-1].strip() if hits else None
+    if hits:
+        return hits[-1].strip()
+    return qbt_temp_password_from_kube(container)
+
+
+def qbt_temp_password_from_kube(name: str = "qbittorrent") -> str | None:
+    """Fallback: qBittorrent como pod de k3s/k8s (kubectl logs)."""
+    import subprocess
+
+    try:
+        pods = subprocess.run(
+            ["kubectl", "get", "pods", "-A", "--no-headers", "-o", "custom-columns=NS:.metadata.namespace,NAME:.metadata.name"],
+            capture_output=True, text=True, timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if pods.returncode != 0:
+        return None
+    for line in pods.stdout.splitlines():
+        parts = line.split()
+        if len(parts) != 2:
+            continue
+        ns, pod = parts
+        if not pod.startswith(name):
+            continue
+        try:
+            logs = subprocess.run(["kubectl", "-n", ns, "logs", pod], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        hits = re.findall(r"temporary password is provided for this session:\s*(\S+)", (logs.stdout or "") + "\n" + (logs.stderr or ""))
+        if hits:
+            return hits[-1].strip()
+    return None
 
 
 def qbt_credentials(args: argparse.Namespace) -> tuple[str, str]:
